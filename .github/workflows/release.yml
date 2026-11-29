@@ -53,6 +53,13 @@ jobs:
           node -e "const m=require('./package.json'); if(!m.dsh?.bundle?.patch) { console.error('no dsh.bundle.patch: dsh plugin add would refuse this'); process.exit(1) }"
           node -e "const m=require('./package.json'); if(m.private) console.log('private: the registry step will be skipped')"
 
+      # This repository keeps its gate in evals/, not in scripts/, so the toolkit
+      # steps below skip. A tag must not publish a tree that fails its own suite —
+      # the suite ships in the repository even though it is kept out of the package.
+      - name: Deterministic suite (when evals/ is present)
+        if: hashFiles('evals/run.mjs') != ''
+        run: node evals/run.mjs
+
       # Optional gate: present only in repositories that ship this toolkit's
       # scripts. A plain plugin package has no scripts/ and skips both steps.
       - name: Readiness check (when the toolkit is present)
