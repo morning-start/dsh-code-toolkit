@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.29.0 — 2026-11-29
+## 0.28.1 — 2026-11-29
 
 - **Menu labels and hints were cut to a scan length.** Every `description` had grown
   into an explanation of its flags ("…; add sub for a subagent, report for a plan
