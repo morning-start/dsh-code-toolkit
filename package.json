@@ -1,13 +1,13 @@
 {
   "name": "@morning-start/dsh-code-toolkit",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": false,
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
   "type": "module",
-  "description": "Seven commands for DeepSeek Harness: review and fix, behavior-preserving simplification, privacy scrubbing, a read-only capability audit, a caption loop with a ledger, scenario-driven product design, and a PUA protocol. Each runs in the current session by default (add sub for an isolated agent) and writes by default (add report for a report only).",
+  "description": "Seven commands for DeepSeek Harness: review, simplify, scrub, capability audit, caption loop, scenario-driven design, and a PUA protocol.",
   "license": "MIT",
   "icon": "./icon.svg",
   "keywords": [

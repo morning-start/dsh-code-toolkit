@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.29.0 — 2026-11-29
+
+- **Menu labels and hints were cut to a scan length.** Every `description` had grown
+  into an explanation of its flags ("…; add sub for a subagent, report for a plan
+  only"), so the `/` menu read like documentation. Descriptions now say what the
+  command does; hints list the flags without explaining them where the README already
+  does. A test caps both (zh 18/56, en 60/90 characters), so they cannot creep back.
+  The plugin-panel description and `market.json` were shortened the same way.
+- **Every persona was cut to its kernel.** `AGENT.md` now carries the role, the judging
+  gates, the output contract and the reference table; the justifications, lookup tables,
+  worked walkthroughs and output templates moved into the references each role already
+  had. Total 57 016 → 43 083 characters (−24%): caption −36%, audit −26%, review −25%,
+  simplify −24%, design −21%, scrub −21%. A test now caps every persona at 9 000
+  characters — the host's limit is 12 000, but the budget is a cost paid on every run of
+  that role, not headroom to fill.
+- **`/code-caption` now runs a plan it owns, not a task it was handed.** The person
+  supplies an intent; the protocol derives the goal, the acceptance criteria and an
+  ordered plan, writes all three into the ledger head, and gets them approved before
+  executing. The plan is a block of outcomes — each one provable, each with its check
+  on the same line — with `[ ]` open, `[x]` done, `[~]` blocked, `[-]` dropped. Every
+  iteration takes the first unblocked item; when the evidence contradicts the plan, the
+  plan is edited in place and the edit names the entry that caused it. The run ends
+  when the plan has no open items **and** every criterion holds, not when the first
+  plan is exhausted. This is the loop-plus-todo-list shape the command was supposed to
+  have; what it had was an append-only log with a fixed contract at the top.
+- **A caption ledger is addressable now.** `list` names every ledger in the project
+  (name, title, steps, closed), and `resume <number|name>` continues one with its
+  absolute path written into the injected text. A project with five ledgers no longer
+  depends on the phrase "continue the current task"; ambiguity is reported with the
+  candidates instead of guessed, and `resume` accepts a full slug, the list position,
+  or a unique fragment of the slug or title.
+- **`/code-status` stopped printing `undefined`.** An injected protocol (caption,
+  pua) leaves a journal record with no scope and no mode, and status printed those
+  fields raw: `最近一次：undefined · undefined`. It now names the installed protocol
+  and, for caption, the most recent ledger's progress. Found by probing the commands
+  with a stub host, not by reading them.
+- **Ledger parsing is tolerant on purpose.** It reads `# title`,
+  `- Task/Criteria/Gate/Flow`, `## N. title` and `- Outcome:`; a BOM-prefixed file or
+  an unfamiliar shape degrades to the file name instead of disappearing. Head fields
+  are first-wins, because a closing entry repeats `- Gate:` with that run's result.
+- **Two governance rules for the loop**: a rejected plan sends you back to
+  investigation, and a second rejection means the requirement is wrong; two iterations
+  that produce no new fact mean stop and hand back what is blocked. Both are persona
+  text — **not measured** (see `evals/results/iteration-8.md`).
+- `validate` / `early` on a command spec now receive the same context as
+  `buildText`, so a decision made before injection is the one the injected text acts
+  on. `src/caption.js` holds the ledger reader, with no new dependency.
+- 125 → 130 deterministic checks.
+
 ## 0.28.0 — 2026-11-29
 
 - **New `/code-audit`: is the capability wired, or does it only look wired?**

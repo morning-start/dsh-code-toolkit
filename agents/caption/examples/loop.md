@@ -10,7 +10,19 @@ Ledger head:
 - Task: make `sum()` return 0 for an empty list without changing existing results.
 - Criteria: full suite green; `sum([])` is `0`; `sum([1,'2'])` still throws.
 - Gate: `node --test`
+- Flow: A (code)
+- Approved: plan below, 2026-11-29
+
+## Plan
+- [ ] 1. Reproduce the failure — gate: `node --test` names `sum([])`
+- [ ] 2. Pin the current contract — gate: the coercion test passes on today's code
+- [ ] 3. Fix the empty case — gate: `sum([])` is 0, everything else still passes
+- [ ] 4. Prove the guard — gate: breaking coercion turns entry 3's test red
 ```
+
+The plan was edited once, after entry 2: item 2's original wording ("add a throw for
+non-numeric strings") was wrong, because the current contract coerces. Splitting and
+rewording it there is the loop working, not the plan failing.
 
 Entries:
 

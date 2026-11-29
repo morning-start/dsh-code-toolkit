@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Code toolkit",
-    "description": "Seven commands that work with no arguments. Review looks at the uncommitted changes (or the branch against its base when the tree is clean), reports, and fixes what it finds — add report for the report only. Simplify and scrub cover the whole project and write by default (add report for a plan only). Audit is read-only: it traces every capability from its real entry point to storage and labels it wired, half, fake, broken or missing — a capability nobody reached is unverified, never wired. Caption runs a hard task through an explicit loop with a ledger, and can create expert subagents mid-run for work that splits without colliding. Design turns “what is this project missing” into scenario cards and a batched plan, writes the documents and stops for approval. Pua installs a protocol for changing method and showing evidence instead of shrugging. Add sub to run in an isolated agent instead. Prompts are organised as a layered skill-style tree, with a deterministic test suite and a model evaluation loop."
+    "description": "Seven commands that work with no arguments: review and fix, simplify, scrub, capability audit, a caption loop with a plan and a ledger, scenario-driven design, and a PUA protocol. Add sub for an isolated agent, report for a report only."
   }
 }

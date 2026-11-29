@@ -5,8 +5,8 @@
     "zh": "代码工具箱"
   },
   "description": {
-    "en": "Seven commands that work with no arguments: review and fix, behavior-preserving simplification, privacy scrubbing, a read-only capability audit that labels every capability wired/half/fake/broken/missing, a caption loop with a ledger, scenario-driven product design that stops for approval, and a PUA protocol. Each runs in the current session by default (add sub for an isolated agent) and writes by default (add report for a report only).",
-    "zh": "七条命令，空输入即可用：审查并修复、行为不变的代码精炼、隐私清理、只读的能力五态审计（通/半/假/断/无）、带台账的 caption 循环、止于方案等人批的场景驱动设计，以及 PUA 协议。默认在当前会话执行（加 sub 改用独立 agent），默认直接改（加 report 只出报告）。"
+    "en": "Seven commands that work with no arguments: review and fix, simplify, scrub, capability audit, a caption loop with a plan and a ledger, scenario-driven design, and a PUA protocol.",
+    "zh": "七条命令，空输入即可用：审查修复、精炼、隐私清理、能力审计、caption 循环（计划 + 台账）、场景驱动设计、PUA 协议。"
   },
   "keywords": [
     "dsh",

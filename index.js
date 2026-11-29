@@ -8,6 +8,7 @@ import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/design.js'
+import { listLedgers, resolveLedger, splitCaptionInput } from './src/caption.js'
 import { runIsolatedAgent } from './src/runtime.js'
 import { SessionCommand } from './src/command.js'
 
@@ -94,6 +95,25 @@ export function apply(ctx, config = {}) {
     return cwd ? join(cwd, 'docs', 'design') : join(ROOT, 'docs', 'design')
   }
 
+  /** One ledger as a list line: what it is, how far the plan got, whether it closed. */
+  const describeLedger = (ledger, t) => {
+    const plan = ledger.plan ?? { total: 0, done: 0, blocked: 0 }
+    const progress = plan.total
+      ? t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total))
+      : `${ledger.entries.length}${t('caption.steps')}`
+    const blocked = plan.blocked ? t('caption.planBlocked').replace('{count}', String(plan.blocked)) : ''
+    const name = ledger.title ? `${ledger.slug} — ${ledger.title}` : ledger.slug
+    return `${name} · ${progress}${blocked}${ledger.closed ? t('caption.closed') : ''}`
+  }
+
+  /** The ledger tail a status answer appends after an injected protocol. */
+  const ledgerSummary = (agent, h, t) => {
+    const ledgers = listLedgers(h.ledgerDirectory(agent?.session?.header?.cwd))
+    if (!ledgers.length) return `\n\n${t('status.noLedgers')}`
+    const latest = ledgers[0]
+    return `\n\n${t('status.ledgers').replace('{count}', String(ledgers.length))}\n${describeLedger(latest, t)}`
+  }
+
   /** Everything a command needs from the plugin, in one place. */
   const host = {
     ctx,
@@ -176,13 +196,53 @@ export function apply(ctx, config = {}) {
       descriptionKey: 'cmd.caption',
       hintKey: 'hint.caption',
       persona: personas.caption,
+      // A project accumulates ledgers, and "continue the current task" stops
+      // meaning anything once there are five of them. `list` and `resume <name>`
+      // read the ledger directory before anything is injected.
+      validate: (rawInput, t, { agent, host }) => {
+        const { mode, name } = splitCaptionInput(rawInput)
+        if (mode !== 'resume') return null
+        const ledgers = listLedgers(host.ledgerDirectory(agent?.session?.header?.cwd))
+        if (!ledgers.length) return t('caption.noLedgers')
+        const resolved = resolveLedger(name, ledgers)
+        if (resolved.ledger) return null
+        const names = resolved.matches ?? ledgers
+        const head = resolved.error === 'ambiguous'
+          ? t('caption.ambiguousLedger').replace('{name}', name || '—')
+          : t('caption.unknownLedger').replace('{name}', name || '—')
+        return `${head}\n${names.map((ledger) => `- ${ledger.slug}`).join('\n')}`
+      },
+      early: (rawInput, t, { agent, host }) => {
+        if (splitCaptionInput(rawInput).mode !== 'list') return null
+        const directory = host.ledgerDirectory(agent?.session?.header?.cwd)
+        const ledgers = listLedgers(directory)
+        if (!ledgers.length) return { kind: 'success', text: t('caption.listEmpty').replace('{dir}', directory) }
+        return {
+          kind: 'success',
+          text: [
+            t('caption.listHead').replace('{dir}', directory),
+            ...ledgers.map((ledger, index) => `${index + 1}. ${describeLedger(ledger, t)}`),
+            '',
+            t('caption.listHint'),
+          ].join('\n'),
+        }
+      },
       buildText: ({ rawInput, agent, locale, host, installed }) => {
         const cwd = agent.session?.header?.cwd
-        const ledger = host.ledgerDirectory(cwd)
-        const task = String(rawInput ?? '').trim()
-          || '继续当前会话正在进行的任务：先读台账，再决定下一步。'
-        const head = ['# Caption loop', '', `Task: ${task}`]
-        if (cwd) head.push(`Working directory: ${cwd}`, `Ledger directory: ${ledger}`)
+        const directory = host.ledgerDirectory(cwd)
+        const { mode, name, task } = splitCaptionInput(rawInput)
+        const ledger = mode === 'resume' ? resolveLedger(name, listLedgers(directory)).ledger : undefined
+        const head = ['# Caption loop', '']
+        if (ledger) {
+          head.push(
+            `Task: continue the ledger at ${ledger.path}. Read its head and the last two entries first, then take the next step. That file is the memory of this run — do not start a new one.`,
+            `Ledger: ${ledger.path}`,
+          )
+        } else {
+          head.push(`Task: ${mode === 'task' && task ? task : '继续当前会话正在进行的任务：先读台账，再决定下一步。'}`)
+        }
+        if (cwd) head.push(`Working directory: ${cwd}`)
+        head.push(`Ledger directory: ${directory}`)
         head.push(`Reference directory: ${personas.caption.directory}`)
         // The protocol is already in this conversation; repeating it only adds a
         // second copy for the agent to disagree with.
@@ -191,8 +251,15 @@ export function apply(ctx, config = {}) {
           : personas.caption.text
         return [...head, '', body, '', outputLanguage(locale)].join('\n')
       },
-      receipt: (rawInput, t, installed, agent) => t(installed ? 'caption.reinstalled' : 'caption.installed')
-        .replace('{dir}', ledgerDirectory(agent?.session?.header?.cwd)),
+      receipt: (rawInput, t, installed, agent) => {
+        const { mode, name } = splitCaptionInput(rawInput)
+        const directory = ledgerDirectory(agent?.session?.header?.cwd)
+        if (mode === 'resume') {
+          const ledger = resolveLedger(name, listLedgers(directory)).ledger
+          return t('caption.resumed').replace('{path}', ledger?.path ?? directory)
+        }
+        return t(installed ? 'caption.reinstalled' : 'caption.installed').replace('{dir}', directory)
+      },
     }, host),
     new SessionCommand({
       name: 'code-design',
@@ -243,11 +310,22 @@ export function apply(ctx, config = {}) {
 
         const record = key ? await h.journal.read(key).catch(() => undefined) : undefined
         if (!record) return { kind: 'success', text: t('status.none') }
-        if (record.state === 'running') return { kind: 'success', text: t('status.interrupted') }
-        if (record.state === 'submitted') {
-          return { kind: 'success', text: `${t('status.submitted')}${record.scope} · ${record.mode}` }
+
+        // An injected protocol leaves no run behind: its record has no scope and
+        // no mode, and printing those fields raw produced "最近一次：undefined ·
+        // undefined". caption also has a ledger to point at.
+        const ledgers = record.command === 'caption' ? ledgerSummary(agent, h, t) : ''
+        if (record.state === 'running') return { kind: 'success', text: `${t('status.interrupted')}${ledgers}` }
+        if (record.state === 'installed') {
+          const text = t('status.installed').replace('{command}', record.command ?? '')
+          return { kind: 'success', text: `${text}${ledgers}` }
         }
-        return { kind: 'success', text: `${t('status.last')}${record.scope} · ${record.mode}\n\n${record.result}` }
+
+        const run = [record.scope, record.mode].filter(Boolean).join(' · ')
+        if (record.state === 'submitted') {
+          return { kind: 'success', text: `${t('status.submitted')}${run}${ledgers}` }
+        }
+        return { kind: 'success', text: `${t('status.last')}${run}\n\n${record.result ?? ''}${ledgers}` }
       },
     }, host),
     new SessionCommand({

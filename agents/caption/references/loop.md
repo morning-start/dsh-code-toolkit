@@ -1,6 +1,6 @@
 # The loop in depth
 
-## Why a loop and not a plan
+## A plan is a hypothesis
 
 A plan is a hypothesis about how the work divides. It is written before the code
 answers back. The loop is how the hypothesis gets corrected: every iteration
@@ -11,6 +11,39 @@ The failure mode this prevents is the one where a plan of seven batches is
 executed faithfully while the third batch quietly changed the shape of the
 problem, and batches four through seven build on an assumption that stopped
 being true.
+
+That is why the plan lives **in the ledger**, as a block you edit, and not in your
+head. A plan in the conversation is lost at the first compaction; a plan you only
+narrate cannot be diffed between iterations.
+
+## The plan block
+
+```markdown
+## Plan
+- [ ] 1. Reproduce the failing case — gate: `node --test` names `sum([])`
+- [ ] 2. Pin the current contract — gate: the coercion test passes today
+- [ ] 3. Fix the empty case — gate: `sum([])` is 0, everything else still passes
+```
+
+Four rules make it a plan rather than a wish:
+
+- **An item is an outcome with a check on the same line.** No gate, no item — that is
+  a note, and notes go in the entry. If one item needs two gates, it is two items.
+- **It is ordered, not bucketed.** Put the thing that unblocks the most first. For a
+  defect the order is usually: reproduce → guard → change → prove the guard. For a
+  feature: the smallest end-to-end path, then widen. Dependencies are why the order
+  is written down at all.
+- **It is edited in place.** Adding items after an investigation is normal, not a
+  failure of planning. Every edit names the entry that caused it: "split item 3 after
+  entry 4 showed the parser and the renderer fail separately". A plan never edited in
+  a long run means the investigation is not telling you anything.
+- **`[~]` is not `[-]`.** Blocked means an identified blocker and a named owner — a
+  missing credential, a decision the person has to make, an environment nobody has.
+  Dropped means out of scope, with the reason. Neither is a way to make the list look
+  finished.
+
+Ticking is a claim: the entry beside it must carry the command and its result. An item
+ticked without evidence is the failure the whole ledger exists to prevent.
 
 ## Why the ledger is external
 
@@ -58,6 +91,29 @@ A change that updates one mirror looks green until the second reader runs.
 Before the step, list the mirrors. In the gate, include whatever reads the
 second mirror. If no such check exists, that is the finding: add the guard, and
 prove it fails when a mirror is missing.
+
+## When there is nothing new to learn
+
+The ending is criteria-based, but the loop also has to be able to fail early. Two
+consecutive iterations with no new fact is that signal: nothing was learned, nothing
+changed, and the next step would be the third attempt at the same thing.
+
+What counts as "a new fact": a command's output you had not seen, a call site you
+had not read, a constraint the person stated, a test that now behaves differently.
+Re-running the same command and getting the same result is not a new fact. Neither is
+rewording the plan.
+
+When it happens:
+
+1. Write the entry: what you tried, what it proved, and what is now blocked.
+2. Name the decision the person has to make — a scope change, a missing credential,
+   an environment you cannot reach. "Blocked on X" is a result; "still working on it"
+   is not.
+3. Stop. Do not spend the next iteration re-deriving what the ledger already says.
+
+The same applies to a rejected plan: return to investigation with the objection in
+hand. If the second plan is rejected too, the requirement is the thing to question,
+and that conversation is with the person, not with the repository.
 
 ## Recovering after compaction
 

@@ -59,12 +59,16 @@ export class SessionCommand {
   /** Put text into the session: caption's protocol, pua's flavor. */
   async inject(agent, rawInput, locale, t) {
     const { spec, host } = this
+    // Commands that read something before injecting (a ledger, a directory) need
+    // the session and the shared services; they get the same context the build
+    // step does, so a decision made in validate is the one buildText acts on.
+    const context = { agent, host, locale }
     if (spec.validate) {
-      const failure = spec.validate(rawInput, t)
+      const failure = spec.validate(rawInput, t, context)
       if (failure) return { kind: 'error', text: failure }
     }
     if (spec.early) {
-      const result = spec.early(rawInput, t)
+      const result = spec.early(rawInput, t, context)
       if (result) return result
     }
     if (typeof agent?.steer !== 'function') return { kind: 'error', text: t('error.noSteer') }

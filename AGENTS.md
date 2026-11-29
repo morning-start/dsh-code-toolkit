@@ -16,7 +16,7 @@ DeepSeek Harness 插件，提供七条命令：`/code-review`（审查并修复�
 | `/code-simplify` | 一次改造：功能不变的前提下简化 | 一次性 | 两段式：`report` 出方案 → 人看过 → 再跑一次执行 | 是，默认写 |
 | `/code-scrub` | 一次清理：找出并移除隐私信息 | 一次性 | 同上，报告默认脱敏 | 是，默认写 |
 | `/code-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line` + `limitations`，没有 apply 路径 | **否** |
-| `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：需求 → 调查 → 方案 → **人审** → 执行 → 测试 → 人确认 → 改文档（或改文档流程） | 是，按方案 |
+| `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：**推目标/判据/计划清单** → **人审** → 逐项执行并原地改清单 → 测试 → 人确认 → 改文档（或改文档流程） | 是，按方案 |
 | `/code-design` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案，执行交 `/code-caption` | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
 | `/code-status` | 查询：干到哪了 | 只读 | 无 | 否 |
@@ -49,7 +49,7 @@ DeepSeek Harness 插件，提供七条命令：`/code-review`（审查并修复�
 
 **2. 只注册 command，不注册 tool。** 模型不该在写代码时"顺手"调用审查或简化。命令由人触发，这是这个插件存在的意义之一。
 
-**3. persona 必须分层。** `AGENT.md` 控制在 12KB 以内（测试强制），深度内容进 `references/`，`AGENT.md` 末尾必须有"什么时候读哪一份"的表。理由：常驻上下文要短，细节随取随用。
+**3. persona 必须分层，且常驻部分要短。** `AGENT.md` 控制在 **9KB 以内**（测试强制；12KB 是宿主上限，不是目标），深度内容进 `references/`，末尾必须有"什么时候读哪一份"的表。理由：`AGENT.md` 是该角色**每次运行**都要付的固定成本，`references/` 才是按需的。
 
 **4. 每份 references/examples 都必须被 `AGENT.md` 引用。** 没被引用的文件等于不存在——子 agent 永远不会知道该读它。测试会失败。
 
@@ -168,7 +168,7 @@ evals/cases/<NN>-<slug>/
 ## 常用命令
 
 ```powershell
-npm test                                   # 确定性测试（125 项，不需要模型）
+npm test                                   # 确定性测试（134 项，不需要模型）
 node evals/run.mjs --verbose               # 同上，逐项打印
 node .agents/skills/agent-creator/scripts/role-report.mjs   # 各角色人格的长度/余量/孤儿引用
 node evals/case-setup.mjs --case 03-shared-retry-counter --out tmp/eval/03

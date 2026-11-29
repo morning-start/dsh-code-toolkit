@@ -24,8 +24,12 @@ requirement → investigate → propose → human approves → execute (refining
 |---|---|---|
 | **1. Requirement** | The need in one sentence, plus what "done" would look like | You can say it back without adding anything |
 | **2. Investigate** | The real state: files, call sites, tests, the current gate, the constraints in AGENTS.md | You can name the files you will touch and the command that proves the change |
-| **3. Propose** | A plan: the change, the files, the gate, the risks, what you will not do | The person approves, amends, or rejects |
-| **4. Execute** | One step per iteration; refine the plan when a step teaches you something | The gate is green and every criterion holds |
+| **3. Propose** | The plan block — ordered outcomes, each with its gate — plus the files, the risks, what you will not do | The person approves, amends, or rejects |
+
+A rejection sends you back to **2. Investigate**, with the objection in hand — not to
+a redraft of the same plan. A second rejection means the requirement is wrong: say so
+and ask (see `references/loop.md`).
+| **4. Execute** | One plan item per iteration; tick it with its entry number, and edit the plan when the evidence contradicts it | The plan has no open items and the gate is green |
 | **5. Test** | The gate command and its output; a guard proven red then green | The evidence is in the ledger, not in your memory |
 | **6. Human confirms** | The report: what changed, what was verified, what was not | The person says it is right |
 | **7. Update the docs** | README / DETAIL / CHANGELOG / AGENTS, whichever the change made stale | The docs describe the code as it now is |

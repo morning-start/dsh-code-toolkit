@@ -22,6 +22,7 @@ import { resolveLocale, translate, outputLanguage } from '../src/i18n.js'
 import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
 import { resolveDesignInput, tierBrief } from '../src/design.js'
+import { listLedgers, parseLedger, resolveLedger, splitCaptionInput } from '../src/caption.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
 
@@ -280,6 +281,18 @@ for (const [role, sections] of Object.entries(ROLES)) {
   })
 }
 
+test('prompt tree: every persona stays within the tightened budget', () => {
+  // The host's hard limit is 12000 and the shell never truncates, but a persona is
+  // injected on every run of its role: the budget is a cost, not headroom to fill.
+  for (const role of readdirSync(join(ROOT, 'agents'))) {
+    const text = read(`agents/${role}/AGENT.md`)
+    assert(
+      text.length < 9000,
+      `agents/${role}/AGENT.md is ${text.length} chars; move detail into references/`,
+    )
+  }
+})
+
 test('sourced material names its source', () => {
   for (const file of ['agents/review/references/rubric.md', 'agents/simplify/references/anti-patterns.md']) {
     const text = read(file)
@@ -471,6 +484,29 @@ test('locale: every key used by index.js is translated', () => {
   for (const key of new Set(keys)) {
     assert(translate('zh', key) !== key, `zh is missing ${key}`)
     assert(translate('en', key) !== key, `en is missing ${key}`)
+  }
+})
+
+test('locale: the menu labels stay short enough to scan', () => {
+  // The `/` menu shows `description` under each command and `hint` under the input.
+  // Both had grown into explanations of every flag; a person scanning the menu needs
+  // "what it does", and the flag help belongs in the README and the hint.
+  const limits = {
+    zh: { cmd: 18, hint: 56 },
+    en: { cmd: 60, hint: 90 },
+  }
+  const keys = [
+    'cmd.review', 'cmd.simplify', 'cmd.scrub', 'cmd.audit', 'cmd.caption', 'cmd.design',
+    'cmd.pua', 'cmd.status', 'cmd.cancel',
+    'hint.review', 'hint.scope', 'hint.scrub', 'hint.audit', 'hint.caption', 'hint.design', 'hint.pua',
+  ]
+  for (const locale of ['zh', 'en']) {
+    for (const key of keys) {
+      const value = translate(locale, key)
+      const kind = key.startsWith('cmd') ? 'cmd' : 'hint'
+      const limit = limits[locale][kind]
+      assert(value.length <= limit, `${locale} ${key} is ${value.length} chars (limit ${limit}): ${value}`)
+    }
   }
 })
 
@@ -984,6 +1020,17 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   for (const marker of ['Read the ledger first', 'Verify', 'Record one caption entry', 'dead end', 'unverified']) {
     assert(text.includes(marker), `the protocol is missing: ${marker}`)
   }
+  for (const marker of ['A rejection is information', 'Stop when the loop stops paying', 'From intent to a plan', 'Edit it in place']) {
+    assert(text.includes(marker), `the governance rule is missing: ${marker}`)
+  }
+  assert(
+    read('agents/caption/references/loop.md').includes('## The plan block'),
+    'the loop reference carries the plan mechanics',
+  )
+  assert(
+    read('agents/caption/references/loop.md').includes('When there is nothing new to learn'),
+    'the loop reference says when to stop early',
+  )
 })
 
 test('caption: a green gate is not a working feature, and the host is never assumed', () => {
@@ -1112,6 +1159,131 @@ await testAsync('caption: a host without steer fails loudly', async () => {
 
   assertEqual(result.kind, 'error', 'kind')
   assert(result.text.length > 0, 'says why it cannot run')
+})
+
+test('caption: a ledger head parses even with a BOM, and its steps are counted', () => {
+  const text = '\uFEFF# Caption: sum() empty input\n\n- Task: make it 0.\n- Criteria: green.\n- Gate: `node --test`\n\n## 1. Reproduce\n- Outcome: done\n\n## 2. Fix\n- Outcome: unverified\n\n## Close\n- Gate: ok\n'
+  const ledger = parseLedger(text)
+  assertEqual(ledger.title, 'Caption: sum() empty input', 'title survives the BOM')
+  assertEqual(ledger.gate, '`node --test`', 'gate')
+  assertEqual(ledger.entries.length, 2, 'entries')
+  assertEqual(ledger.done, 1, 'done count')
+  assertEqual(ledger.unverified, 1, 'unverified count')
+  assert(ledger.closed, 'the closing entry is seen')
+})
+
+test('caption: the plan block counts open, done, blocked and dropped items', () => {
+  const text = [
+    '# Caption: x',
+    '',
+    '## Plan',
+    '- [x] 1. One — gate: a',
+    '- [ ] 2. Two — gate: b',
+    '- [~] 3. Three — blocked: needs a key',
+    '- [-] 4. Four — dropped: out of scope',
+    '',
+    '## 1. Entry',
+    '- Saw: a checklist quoted inside an entry, which must not count',
+    '- [ ] this is not a plan item',
+  ].join('\n')
+  const ledger = parseLedger(text)
+  assertEqual(ledger.plan.total, 4, 'four items in the plan section only')
+  assertEqual(ledger.plan.done, 1, 'done')
+  assertEqual(ledger.plan.open, 1, 'open')
+  assertEqual(ledger.plan.blocked, 1, 'blocked')
+  assertEqual(ledger.plan.dropped, 1, 'dropped')
+})
+
+test('caption: a new task with no plan falls back to the entry count', () => {
+  const ledger = parseLedger('# Caption: y\n\n## 1. One\n- Outcome: done\n')
+  assertEqual(ledger.plan.total, 0, 'no plan section')
+  assertEqual(ledger.entries.length, 1, 'entries still counted')
+})
+
+test('caption: a ledger is found by slug, position, or unique fragment', () => {
+  const ledgers = [
+    { slug: '2026-11-sum', title: 'Caption: sum empty' },
+    { slug: 'settings-rename', title: 'Caption: rename settings' },
+  ]
+  assertEqual(resolveLedger('2026-11-sum', ledgers).ledger.slug, '2026-11-sum', 'exact slug')
+  assertEqual(resolveLedger('2', ledgers).ledger.slug, 'settings-rename', 'position is one-based')
+  assertEqual(resolveLedger('rename', ledgers).ledger.slug, 'settings-rename', 'unique fragment')
+  assertEqual(resolveLedger('zzz', ledgers).error, 'unknown', 'unknown')
+  assertEqual(resolveLedger('', ledgers).error, 'missing', 'a missing name is not an unknown one')
+  assertEqual(resolveLedger('capt', ledgers).error, 'ambiguous', 'two matches are ambiguous, not guessed')
+})
+
+test('caption: list, resume and a task are told apart by the first word', () => {
+  assertEqual(splitCaptionInput('list').mode, 'list', 'plain list')
+  assertEqual(splitCaptionInput('LIST').mode, 'list', 'case-insensitive')
+  assertEqual(splitCaptionInput('resume 2').name, '2', 'resume by number')
+  assertEqual(splitCaptionInput('resume: 2026-11-sum').name, '2026-11-sum', 'resume with a colon')
+  assertEqual(splitCaptionInput('list the files then fix').mode, 'task', 'list must be the whole input')
+})
+
+await testAsync('caption: list names the ledgers without steering, resume injects the path', async () => {
+  const store = join(ROOT, 'tmp', 'caption-journal-list')
+  const fake = join(ROOT, 'tmp', 'caption-ledgers')
+  rmSync(store, { recursive: true, force: true })
+  rmSync(fake, { recursive: true, force: true })
+  mkdirSync(join(fake, 'docs', 'caption'), { recursive: true })
+  writeFileSync(
+    join(fake, 'docs', 'caption', '2026-11-sum.md'),
+    '# Caption: sum empty\n\n- Gate: `node --test`\n\n## Plan\n- [x] 1. One\n- [ ] 2. Two\n\n## 1. One\n- Outcome: done\n',
+  )
+
+  const definition = captionDefinition({ reportDirectory: store })
+  const steered = []
+  const agent = { id: 'a1', session: { id: 'session-caption-list', header: { cwd: fake } }, steer: (m) => steered.push(m) }
+
+  const listed = await definition.handler({ agent, rawInput: 'list' })
+  assertEqual(listed.kind, 'success', 'list kind')
+  assert(listed.text.includes('2026-11-sum'), 'names the ledger')
+  assert(listed.text.includes('计划 1/2'), `shows plan progress: ${listed.text}`)
+  assertEqual(steered.length, 0, 'list must not steer')
+
+  const resumed = await definition.handler({ agent, rawInput: 'resume 2026-11-sum' })
+  assertEqual(resumed.kind, 'success', 'resume kind')
+  assertEqual(steered.length, 1, 'resume steers once')
+  const text = steered[0].content[0].text
+  assert(text.includes(join(fake, 'docs', 'caption', '2026-11-sum.md')), 'the absolute ledger path travels')
+  assert(resumed.text.includes('2026-11-sum.md'), 'and the receipt names it')
+  assertUserMessage(steered[0], 'resume steer')
+
+  const unknown = await definition.handler({ agent, rawInput: 'resume nope' })
+  assertEqual(unknown.kind, 'error', 'an unknown ledger is refused')
+  assert(unknown.text.includes('2026-11-sum'), 'and the refusal lists what exists')
+  assertEqual(steered.length, 1, 'a refusal steers nothing')
+
+  rmSync(store, { recursive: true, force: true })
+  rmSync(fake, { recursive: true, force: true })
+})
+
+await testAsync('status: an injected protocol reports itself instead of "undefined"', async () => {
+  const store = join(ROOT, 'tmp', 'status-installed')
+  rmSync(store, { recursive: true, force: true })
+  const registered = new Map()
+  apply({
+    effect: () => () => {},
+    get: () => undefined,
+    on: () => () => {},
+    commands: { register: (definition) => registered.set(definition.name, definition) },
+  }, { reportDirectory: store })
+  const agent = {
+    id: 'a1',
+    session: { id: 'session-status-installed', header: { cwd: join(ROOT, 'tmp', 'no-ledgers-here') } },
+    steer: () => {},
+    followup: () => {},
+  }
+
+  await registered.get('code-caption').handler({ agent, rawInput: 'do something' })
+  const status = await registered.get('code-status').handler({ agent, rawInput: '' })
+
+  assertEqual(status.kind, 'success', 'kind')
+  assert(!status.text.includes('undefined'), `no undefined may reach the person: ${status.text}`)
+  assert(status.text.includes('caption'), 'names the protocol that is installed')
+
+  rmSync(store, { recursive: true, force: true })
 })
 
 // ---------------------------------------------------------------------------
