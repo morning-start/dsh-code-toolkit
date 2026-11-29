@@ -60,6 +60,52 @@ leaves the repository broken is worse than no proof.
 The command and the output are what make it useful. "Didn't work" costs the next
 iteration the same discovery again.
 
+## Reach the real entry point
+
+A gate proves the thing you named. It does not prove the feature a person starts.
+When the change touches an entry point — a command, a route, a screen, a scheduled
+job — one iteration must go through it the way a person does:
+
+- **the real entry point**, not the module the test imports: type the command, open
+  the screen, call the route;
+- **real data**, not only the fixture: a document with history, a project with a
+  ledger, an input with the awkward characters;
+- **look at the result**: what was printed, what the state is now, whether the effect
+  survived the process. A screenshot is fine; it does not replace the state.
+
+Record it like any other evidence — what you did, what you expected, what happened:
+
+```markdown
+- Command: `node src/app.js export 3`
+- Expected: a file appears at out/3.md and the command exits 0
+- Actual: `Error: no such command: export` — the table registers new/open only
+- State: export → fake; the renderer test passes but nothing reaches it
+```
+
+If the environment cannot run the entry point — no browser, no server, no device —
+say that in the unverified list. "The tests pass" is then the whole claim, and it
+should be the whole sentence.
+
+## Assumptions about the host
+
+Anything you believe about the host, the platform, or a third party is a claim. The
+cheap way to settle one is a probe, and one probe usually answers several questions.
+
+- **Read the installed code first.** The version in `node_modules` or in the running
+  application beats the documentation, which beats your memory.
+- **Probe when reading is not enough.** The smallest script that prints the fact you
+  need: does the API accept this shape, does the event fire with these fields, does
+  the path resolve on this platform. Keep the probe file; a second question usually
+  arrives.
+- **Record the answer with the question**, e.g. `steer()` rejects a partial message
+  → `Error: message.id is required`. That line is what stops the next iteration from
+  re-deriving it.
+- **Until it runs, it is unverified.** Put it in the unverified list with the batch
+  that depends on it, rather than building three steps on top of a guess.
+
+A design or a plan that rests on an unrun assumption is not wrong to exist; it is
+wrong to be reported as settled.
+
 ## Two recurring self-inflicted failures
 
 - **Loose anchors.** Replacing by a short string that appears twice deletes the

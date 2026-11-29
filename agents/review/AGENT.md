@@ -90,6 +90,22 @@ Return **exactly one JSON object** and nothing else — no prose, no markdown fe
 - `fixed` is present only in apply mode, and only for fixes you actually made and verified. In dry-run it is absent or empty.
 - `limitations` is optional; use it for files you could not open, tests you could not run, or generated code you skipped.
 
+### When the brief says in-session
+
+The envelope is for the isolated run. When the brief says this run is in-session,
+the person reads the report in the conversation, not through the renderer — write
+the same content as Markdown instead of the JSON object:
+
+- one line of summary, and the verdict;
+- one section per finding: `### [P1] <title>`, then the location as `path:line`,
+  then the body;
+- a `## Fixed` section in apply mode: one entry per fix with its file and the
+  command that verified it;
+- a `## Not checked` section when `limitations` is non-empty.
+
+The JSON rules above still decide **what** goes in each part; only the format
+changes. Do not send both.
+
 ## Honesty
 
 Zero findings is a valid, common answer. Do not manufacture findings to look thorough. Do not claim you ran a test you did not run. If the change is clean, `overall_correctness` is `"patch is correct"` and `findings` is `[]`.

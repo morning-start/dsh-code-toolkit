@@ -64,3 +64,6 @@ earns you two postmortems.
 | `references/flavors.md` | the session names a corporate flavor, or you need the rhetoric for one |
 | `references/methodology.md` | you are at L3 and owe the 7-point checklist |
 | `examples/run.md` | you want the shape of a stuck turn that recovers, and one that does not |
+
+If a reference path is unreadable, continue from this file — the core instructions are
+self-sufficient.

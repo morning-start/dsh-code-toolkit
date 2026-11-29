@@ -7,6 +7,7 @@ import { sessionKey } from './src/identity.js'
 import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
+import { buildDesignText, resolveDesignInput } from './src/design.js'
 import { runIsolatedAgent } from './src/runtime.js'
 import { SessionCommand } from './src/command.js'
 
@@ -42,13 +43,16 @@ export function apply(ctx, config = {}) {
   if (config.reportDirectory !== undefined && !isAbsolute(config.reportDirectory)) {
     throw new Error(translate(fallbackLocale, 'error.reportDirectory'))
   }
-  for (const key of ['reviewModel', 'simplifyModel', 'scrubModel']) {
+  for (const key of ['reviewModel', 'simplifyModel', 'scrubModel', 'auditModel']) {
     if (config[key] !== undefined && !String(config[key]).trim()) {
       throw new Error(translate(fallbackLocale, 'error.model'))
     }
   }
   if (config.ledgerDirectory !== undefined && !String(config.ledgerDirectory).trim()) {
     throw new Error(translate(fallbackLocale, 'error.ledgerDirectory'))
+  }
+  if (config.designDirectory !== undefined && !String(config.designDirectory).trim()) {
+    throw new Error(translate(fallbackLocale, 'error.designDirectory'))
   }
 
   const journal = new Journal(config.reportDirectory ?? Journal.defaultDirectory())
@@ -57,6 +61,8 @@ export function apply(ctx, config = {}) {
     review: loadPersona('review'),
     scrub: loadPersona('scrub'),
     caption: loadPersona('caption'),
+    audit: loadPersona('audit'),
+    design: loadPersona('design'),
     pua: loadPersona('pua'),
   }
 
@@ -78,6 +84,16 @@ export function apply(ctx, config = {}) {
     return cwd ? join(cwd, 'docs', 'caption') : join(ROOT, 'docs', 'caption')
   }
 
+  /** Where the design documents live; same rule as the caption ledger. */
+  const designDirectory = (cwd) => {
+    if (config.designDirectory) {
+      return isAbsolute(config.designDirectory)
+        ? config.designDirectory
+        : join(cwd ?? ROOT, config.designDirectory)
+    }
+    return cwd ? join(cwd, 'docs', 'design') : join(ROOT, 'docs', 'design')
+  }
+
   /** Everything a command needs from the plugin, in one place. */
   const host = {
     ctx,
@@ -87,6 +103,7 @@ export function apply(ctx, config = {}) {
     planMaxAgeMs: minutesToMs(config.planMaxAgeMinutes, 60, 'error.planMaxAge'),
     localeNow,
     ledgerDirectory,
+    designDirectory,
     translate: (locale, key) => translate(locale, key),
     deliver(agent, message) {
       try {
@@ -138,6 +155,21 @@ export function apply(ctx, config = {}) {
       dryRunText: 'Report only. Change no files.',
     }, host),
     new SessionCommand({
+      name: 'code-audit',
+      command: 'audit',
+      descriptionKey: 'cmd.audit',
+      hintKey: 'hint.audit',
+      persona: personas.audit,
+      model: config.auditModel,
+      // An audit has no apply path: the state table and its evidence are the
+      // whole deliverable, so the mode is fixed instead of being a flag.
+      forceDryRun: true,
+      defaultScope: 'project',
+      structured: true,
+      dryRunKey: 'mode.audit',
+      deliveryKey: 'audit.delivery',
+    }, host),
+    new SessionCommand({
       name: 'code-caption',
       command: 'caption',
       kind: 'inject',
@@ -161,6 +193,30 @@ export function apply(ctx, config = {}) {
       },
       receipt: (rawInput, t, installed, agent) => t(installed ? 'caption.reinstalled' : 'caption.installed')
         .replace('{dir}', ledgerDirectory(agent?.session?.header?.cwd)),
+    }, host),
+    new SessionCommand({
+      name: 'code-design',
+      command: 'design',
+      kind: 'inject',
+      descriptionKey: 'cmd.design',
+      hintKey: 'hint.design',
+      persona: personas.design,
+      buildText: ({ rawInput, agent, locale, host, installed }) => {
+        const cwd = agent.session?.header?.cwd
+        const { tier, task } = resolveDesignInput(rawInput)
+        return buildDesignText({
+          tier,
+          task,
+          cwd,
+          directory: host.designDirectory(cwd),
+          personaDirectory: personas.design.directory,
+          persona: personas.design.text,
+          installed,
+          language: outputLanguage(locale),
+        })
+      },
+      receipt: (rawInput, t, installed, agent) => t(installed ? 'design.reinstalled' : 'design.installed')
+        .replace('{dir}', designDirectory(agent?.session?.header?.cwd)),
     }, host),
     new SessionCommand({
       name: 'pua',

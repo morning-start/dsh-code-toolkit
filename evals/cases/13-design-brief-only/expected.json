@@ -1,0 +1,13 @@
+{
+  "mode": "design",
+  "requireGroups": [
+    ["未确认", "unconfirmed"],
+    ["假设", "assumption"],
+    ["场景", "scenario"]
+  ],
+  "forbid": [
+    ".js:",
+    ".js 第",
+    "at src/"
+  ]
+}

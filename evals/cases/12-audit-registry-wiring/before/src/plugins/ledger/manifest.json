@@ -1,0 +1,6 @@
+{
+  "name": "ledger",
+  "entry": "./index.js",
+  "events": ["invoice.created"],
+  "handler": "postInvoice"
+}

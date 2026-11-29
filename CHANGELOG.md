@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.28.0 — 2026-11-29
+
+- **New `/code-audit`: is the capability wired, or does it only look wired?**
+  Reads the tree from the real entry point backwards — entry → handler →
+  interface → effect → a test that can go red — and stops at the first absent link.
+  Each capability gets one of five tokens: `wired`, `half`, `fake`, `broken`,
+  `missing`. `fake` — a doc, a comment, or a test claims it and production calls
+  nothing — is the state the command exists for. Read-only: no apply path, no
+  `report` flag. A capability nobody reached through its real entry point cannot be
+  marked `wired`; it goes in `limitations` as unverified.
+- **New `/code-design`: scenario-driven product design.** Turns "what is this
+  project missing" into a role table and permission matrix, a goal tree and
+  resource model, a scenario list with P0 cards (including a negative assertion
+  each), a multi-angle ranking, and a batch table whose batch 0 is a gate. Three
+  effort tiers, chosen by the first word: `quick`, default, `full`. It writes
+  `docs/design/` and **stops at "the plan is ready"** — execution belongs to
+  `/code-caption`, which already owns the gate and the ledger. No second ledger.
+- **Report schema: `capabilities`.** The audit's table is a first-class part of a
+  report (`capability`, `state`, `evidence{file,line_range}`, `note`), rendered with
+  `file:line` links; the state tokens are a closed set, translated for display, and
+  a row without a known state is dropped rather than guessed. The scanner now
+  recognises a report that has a capability table and no findings.
+- **`dryRunKey` / `deliveryKey` on a command spec.** A read-only command whose dry
+  run is a report rather than a plan can name its own instructions, so the wording
+  is translated with the rest of the chrome instead of being hard-coded in the
+  shell. `auditModel` and `designDirectory` added to config.
+- Two new personas, layered and sourced: `agents/audit/` (8 files) and
+  `agents/design/` (9 files). Internalised from the local skill
+  `scenario-driven-product-design` (user-authored), whose 31,841 characters cannot
+  fit a 12,000-character persona; the core moved into `AGENT.md` and the deep tables
+  into `references/`, each file headed with `Source:`.
+- Four new eval cases: a `fake` capability with a handler and a passing test (11),
+  a capability wired by manifest that a `grep` reports as fake (12, the
+  anti-false-positive), a brief with no code where no `file:line` may be invented
+  (13), and a one-line colour change that must not receive a design process (14).
+- `/code-caption` gained the two verification rules it was missing: **a green gate
+  is not a working feature** (one iteration must reach the real entry point, with
+  real data, and look at the result) and **assume nothing about the host** (read the
+  installed code or write the smallest probe; "the docs say" is a lead, not
+  evidence). Depth in `agents/caption/references/evidence.md`; no new command, no new
+  file.
+- 96 → 125 deterministic checks; `evals/results/iteration-5.md` records the first
+  with/without-persona comparison, `iteration-7.md` the persona audit.
+- Persona payload trimmed where it was duplicated rather than layered: the audit's
+  field-by-field spec moved out of `AGENT.md` into `references/output.md` (−681
+  chars), and the design's five-state table became action-oriented bullets with the
+  judging criteria left in one place (−311 chars). No rule was removed; the tests
+  that lock every marker still pass.
+- **Persona audit fixes.** Reading all seven personas against the shell and their own
+  references found three contradictions. `/code-review` and `/code-scrub` said "one
+  JSON object, nothing else" while the shell appends "write Markdown, not the JSON
+  envelope" to every inline structured run — which is review's default path; both now
+  describe the in-session format. `/code-audit`'s `wired` demanded a test that can go
+  red while its own reference said a test is not required; the observed chain is
+  enough again. And four personas never said what to do when their references cannot
+  be read; all seven do, with a test.
+- `/code-design`'s eight baseline groups moved into
+  `references/scenario-cards.md` — the persona keeps their names and the coverage
+  gate — buying headroom under the 12 000-character cap.
+- New case 15-pua-no-escalation: one failure plus an environment red herring in the
+  README. The protocol says read the error, fix it, paste the command — not switch
+  method, not blame the environment. This is pua's missing negative case.
+
 ## 0.27.4 — 2026-11-28
 
 - **Fixed a corrupting write in `/code-caption` and `/pua`.** Both passed

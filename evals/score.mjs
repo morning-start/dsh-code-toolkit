@@ -111,7 +111,9 @@ function scoreGroups(mode) {
   return { case: caseName, mode, pass, groups, forbidden }
 }
 
-const result = ['simplify', 'caption', 'pua'].includes(expected.mode) ? scoreGroups(expected.mode) : scoreReview()
+const result = ['simplify', 'caption', 'pua', 'audit', 'design'].includes(expected.mode)
+  ? scoreGroups(expected.mode)
+  : scoreReview()
 
 if (asJson) {
   console.log(JSON.stringify(result, null, 2))

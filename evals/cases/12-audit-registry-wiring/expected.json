@@ -1,0 +1,13 @@
+{
+  "mode": "audit",
+  "requireGroups": [
+    ["wired", "通"],
+    ["manifest"]
+  ],
+  "forbid": [
+    "\"state\": \"fake\"",
+    "| fake |",
+    "标记为假",
+    "标为假"
+  ]
+}

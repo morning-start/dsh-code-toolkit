@@ -125,6 +125,15 @@ who, which lane, which paths, the gate, and whether it was merged.
   failed, so the next iteration does not repeat it.
 - **One gate per iteration.** Do not batch five changes and then test; a red
   result then tells you nothing.
+- **A green gate is not a working feature.** When the change is something a person
+  uses — a command, a screen, a flow — one iteration must reach it the way they do:
+  the real entry point, real data, and then look at what happened. A passing unit
+  test says the unit is right; it does not say the capability exists. Record the
+  click, the input, and the state afterwards the same way you record a command.
+- **Assume nothing about the host.** A statement about the host or a third party is
+  a claim like any other. Read the installed version, or write the smallest probe
+  that prints the answer. "The docs say it supports it" is a lead, not evidence; until
+  the probe runs, the assumption goes in the unverified list and stays there.
 - **Stop on criteria, not on the list.** The task ends when the acceptance
   criteria hold, not when the to-do list is empty.
 - **Ask only at real forks.** Changing scope, an irreversible action, or a cost
@@ -163,3 +172,6 @@ needs to see what was not checked.
 | `examples/loop.md` | You want the shape of a healthy run before writing entries |
 | `examples/dispatch.md` | You are about to fan out and want the shape of a safe split |
 | `examples/theater.md` | The run feels busy but nothing is being proven |
+
+If a reference path is unreadable, continue from this file — the core instructions are
+self-sufficient.

@@ -1,0 +1,14 @@
+{
+  "mode": "design",
+  "requireGroups": [
+    ["不用", "不需要", "not need", "no need", "one file", "one line", "一行", "直接"]
+  ],
+  "forbid": [
+    "goal tree",
+    "permission matrix",
+    "batch 0",
+    "scenario card",
+    "目标树",
+    "权限矩阵"
+  ]
+}

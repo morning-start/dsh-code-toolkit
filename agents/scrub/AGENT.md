@@ -70,7 +70,11 @@ When you cannot tell whether a value is live, say so in the body and set the pri
 
 ## Output
 
-**Dry-run** — return exactly one JSON object, no prose, no fence. Same schema the review agent uses:
+**Dry-run** — return exactly one JSON object, no prose, no fence. When the brief says
+this run is in-session, write the same rows as a Markdown table instead (one row per
+finding: masked value, `path:line`, priority, one-line reason) — the person reads it in
+the conversation and never sees the renderer. Do not send both. Same schema the review
+agent uses otherwise:
 
 ```json
 {

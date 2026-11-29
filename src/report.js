@@ -13,6 +13,41 @@ function findingList(value) {
   return value && typeof value === 'object' ? [value] : []
 }
 
+/**
+ * The audit's closed set. A capability is in exactly one of these five states,
+ * and the token is the machine-readable half of the contract: the prose around
+ * it may be in any language, the token may not. Aliases are accepted on input
+ * because a model that writes Chinese will eventually write 通 instead of
+ * `wired`; accepting it costs nothing, guessing at a sixth state would.
+ */
+const CAPABILITY_STATES = ['wired', 'half', 'fake', 'broken', 'missing']
+
+const STATE_ALIASES = {
+  wired: 'wired',
+  通: 'wired',
+  half: 'half',
+  半: 'half',
+  fake: 'fake',
+  假: 'fake',
+  broken: 'broken',
+  断: 'broken',
+  missing: 'missing',
+  无: 'missing',
+}
+
+const STATE_LABELS = {
+  wired: 'state.wired',
+  half: 'state.half',
+  fake: 'state.fake',
+  broken: 'state.broken',
+  missing: 'state.missing',
+}
+
+function stateOf(value) {
+  const token = textOf(value).toLowerCase()
+  return STATE_ALIASES[token] ?? STATE_ALIASES[textOf(value)] ?? null
+}
+
 function priorityOf(value) {
   if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3) return value
   if (typeof value !== 'string') return null
@@ -69,7 +104,37 @@ function decode(raw) {
   })
 
   const summary = textOf(value.overall_explanation)
-  if (!summary && !findings.length) return undefined
+
+  // The audit's table. A row needs a state from the closed set; a row without
+  // one is dropped rather than guessed, because an unstated state is exactly
+  // the claim an audit exists to refuse.
+  const capabilities = Array.isArray(value.capabilities)
+    ? value.capabilities.flatMap((item) => {
+      if (!item || typeof item !== 'object') return []
+      const capability = textOf(item.capability) || textOf(item.name)
+      const state = stateOf(item.state)
+      if (!capability || !state) return []
+      const evidence = item.evidence && typeof item.evidence === 'object' ? item.evidence : {}
+      const lines = linesOf(evidence.line_range) ?? linesOf(evidence.line) ?? linesOf(item.line)
+      const batch = Number.isInteger(item.batch) ? item.batch : Number.isInteger(item.suggested_batch) ? item.suggested_batch : undefined
+      return [{
+        id: textOf(item.id),
+        capability,
+        state,
+        path: textOf(evidence.file) || textOf(evidence.path) || textOf(item.file),
+        start: lines?.start ?? 0,
+        end: lines?.end ?? 0,
+        walk: textOf(item.path) || textOf(item.walk),
+        expected: textOf(item.expected),
+        actual: textOf(item.actual),
+        impact: textOf(item.impact),
+        ...(batch === undefined ? {} : { batch }),
+        note: textOf(item.note) || textOf(item.body),
+      }]
+    })
+    : []
+
+  if (!summary && !findings.length && !capabilities.length) return undefined
 
   const limitations = Array.isArray(value.limitations)
     ? value.limitations.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
@@ -91,6 +156,7 @@ function decode(raw) {
 
   return {
     findings,
+    capabilities,
     fixed,
     summary,
     limitations,
@@ -110,7 +176,11 @@ function objectsIn(raw) {
     if (raw[i] !== '{') continue
     const slice = objectAt(raw, i)
     if (!slice) continue
-    if (slice.includes('"findings"') && slice.includes('"overall_')) found.push(slice)
+    // A review report carries findings; an audit report carries the capability
+    // table and may have no findings at all. Both are reports; prose is not.
+    if (slice.includes('"overall_') && (slice.includes('"findings"') || slice.includes('"capabilities"'))) {
+      found.push(slice)
+    }
     i += slice.length - 1
   }
   return found
@@ -179,6 +249,43 @@ function renderFix(fix, t) {
 }
 
 /**
+ * The audit's table plus one detail block per actionable row: the walk, what was
+ * expected, what happened, and what the person cannot do. The state token becomes
+ * a translated label; everything else is the agent's own words.
+ */
+function renderCapabilities(capabilities, t) {
+  const label = (state) => t(STATE_LABELS[state] ?? state)
+  const header = `| ${t('report.capability')} | ${t('report.state')} | ${t('report.evidence')} |`
+  const rows = capabilities.map((item) => {
+    const where = item.path ? fileLink(item.path, item.start, item.end) : ''
+    const name = item.id ? `${item.id} ${item.capability}` : item.capability
+    return `| ${name} | ${label(item.state)} | ${where} |`
+  })
+  const details = capabilities
+    .filter((item) => item.walk || item.expected || item.actual || item.impact || item.batch !== undefined || item.note)
+    .map((item) => {
+      const head = `### ${item.id ? `${item.id} · ` : ''}${item.capability} (${label(item.state)})`
+      const lines = [
+        item.walk ? `${t('report.walk')}${item.walk}` : '',
+        item.expected ? `${t('report.expected')}${item.expected}` : '',
+        item.actual ? `${t('report.actual')}${item.actual}` : '',
+        item.impact ? `${t('report.impact')}${item.impact}` : '',
+        item.batch !== undefined ? `${t('report.batch')}${item.batch}` : '',
+        item.note,
+      ].filter(Boolean)
+      return [head, ...lines].join('\n')
+    })
+  return [
+    `## ${t('report.capabilities')}`,
+    '',
+    header,
+    '| --- | --- | --- |',
+    ...rows,
+    ...(details.length ? ['', ...details] : []),
+  ].join('\n')
+}
+
+/**
  * Render a parsed report as Markdown. `t` translates the few chrome labels;
  * finding text is never translated — it is the agent's own words.
  */
@@ -186,13 +293,15 @@ export function renderReport(report, t) {
   if (report.format === 'text') return report.summary
 
   const limits = report.limitations.map((item) => `- ${t('report.limitation')}${item}`)
-  const empty = !report.findings.length ? t('report.noFindings') : ''
+  const capabilities = report.capabilities ?? []
+  const empty = !report.findings.length && !capabilities.length ? t('report.noFindings') : ''
   const fixed = report.fixed ?? []
 
   return [
     report.summary,
     report.correctness ? `${t('report.verdict')}${report.correctness}` : '',
     empty,
+    capabilities.length ? renderCapabilities(capabilities, t) : '',
     ...report.findings.map(renderFinding),
     fixed.length ? `## ${t('report.fixed')}\n\n${fixed.map((fix) => renderFix(fix, t)).join('\n\n')}` : '',
     limits.length ? limits.join('\n') : '',

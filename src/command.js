@@ -295,15 +295,25 @@ export class SessionCommand {
   /** The task text handed to either the current agent or the child. */
   async buildPrompt({ scope, mode, cwd, locale, signal, inline, plan }) {
     const { spec } = this
+    const t = (key) => this.host.translate(locale, key)
     const chinese = String(locale).startsWith('zh')
+    // A command whose dry run is a report rather than a plan (the audit) names
+    // its own instruction by key, so the wording is translated with the rest of
+    // the chrome instead of being frozen in one language here.
+    const dryRunLine = spec.dryRunKey
+      ? t(spec.dryRunKey)
+      : chinese ? '只出计划，不要改任何文件。' : (spec.dryRunText ?? 'Report only. Change no files.')
     const modeLine = mode === 'dry-run'
-      ? (chinese ? '只出计划，不要改任何文件。' : (spec.dryRunText ?? 'Report only. Change no files.'))
+      ? dryRunLine
       : (chinese
         ? '按计划修改，并验证行为不变；验证不通过就回退那一处改动并如实报告。'
         : 'Apply the changes, then verify that behavior is unchanged. If verification fails, revert that change and report it.')
-    const delivery = chinese
-      ? '你的最终回复会原样发给用户，作为这次任务的结果：写清改了什么、跑了哪条命令、输出是什么、哪些没有验证。'
-      : 'Your final reply is delivered to the user as the result: say what changed, which command ran, what it printed, and what stayed unverified.'
+    const deliveryKey = spec.deliveryKey
+    const delivery = deliveryKey
+      ? t(deliveryKey)
+      : chinese
+        ? '你的最终回复会原样发给用户，作为这次任务的结果：写清改了什么、跑了哪条命令、输出是什么、哪些没有验证。'
+        : 'Your final reply is delivered to the user as the result: say what changed, which command ran, what it printed, and what stayed unverified.'
     const personaLine = chinese
       ? '先读参考目录下的 AGENT.md，按它的流程与判定标准执行。'
       : 'Read AGENT.md in the reference directory first and follow its process and bar.'

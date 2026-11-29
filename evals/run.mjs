@@ -21,6 +21,7 @@ import { reportMessage, failureMessage, userMessage } from '../src/delivery.js'
 import { resolveLocale, translate, outputLanguage } from '../src/i18n.js'
 import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
+import { resolveDesignInput, tierBrief } from '../src/design.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
 
@@ -221,6 +222,18 @@ const ROLES = {
   review: ['Resolve the scope', 'The eight gates', 'Priorities', 'Output', 'Reference files'],
   simplify: ['Three iron rules', 'Six operations', 'Anti-patterns', 'Verification', 'Reference files'],
   caption: ['The loop', 'Read the ledger first', 'Verify', 'Record one caption entry', 'Reference files'],
+  audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
+  design: [
+    'When not to use',
+    'Three iron rules',
+    'Four base maps',
+    'Roles and the permission matrix',
+    'Enumerate scenarios',
+    'The scenario card',
+    'Rank by evidence',
+    'Batches and gates',
+    'Reference files',
+  ],
   pua: ['Three red lines', 'Pressure escalation', 'The five steps', 'Reference files'],
 }
 
@@ -272,6 +285,22 @@ test('sourced material names its source', () => {
     const text = read(file)
     assert(/Source:/.test(text), `${file} must state where its material comes from`)
     assert(/Apache-2\.0|claude-plugins-official|Codex/.test(text), `${file} must name the upstream`)
+  }
+})
+
+test('the project skill agent-creator stays well formed', () => {
+  // Workspace tooling, not a shipped artifact: .agents/ is outside package.json's
+  // `files`. It is still checked here, because a skill that points at a file it no
+  // longer ships fails quietly — the model just never reads it.
+  const root = '.agents/skills/agent-creator'
+  const text = read(`${root}/SKILL.md`)
+  assert(/^---\nname: agent-creator\n/.test(text), 'the frontmatter names the skill')
+  assert(/^description: \S/m.test(text), 'the frontmatter carries a description')
+  const pointers = [...new Set([...text.matchAll(/`((?:references|scripts)\/[^`]+)`/g)].map((match) => match[1]))]
+  assert(pointers.length > 0, 'the skill points at its references and its script')
+  for (const pointer of pointers) assert(exists(`${root}/${pointer}`), `referenced but missing: ${pointer}`)
+  for (const file of readdirSync(join(ROOT, root, 'references')).filter((name) => name.endsWith('.md'))) {
+    assert(text.includes(`references/${file}`), `references/${file} exists but SKILL.md never points at it`)
   }
 })
 
@@ -459,7 +488,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -483,8 +512,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'pua'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'pua'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'design', 'pua'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -523,7 +552,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-cancel,code-caption,code-review,code-scrub,code-simplify,code-status,pua',
+    'code-audit,code-cancel,code-caption,code-design,code-review,code-scrub,code-simplify,code-status,pua',
     'registered commands',
   )
   for (const definition of registered) {
@@ -957,6 +986,21 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   }
 })
 
+test('caption: a green gate is not a working feature, and the host is never assumed', () => {
+  const text = read('agents/caption/AGENT.md')
+  for (const marker of [
+    'A green gate is not a working feature',
+    'Assume nothing about the host',
+    'the real entry point',
+  ]) {
+    assert(text.includes(marker), `the verification rule is missing: ${marker}`)
+  }
+  const evidence = read('agents/caption/references/evidence.md')
+  for (const marker of ['## Reach the real entry point', '## Assumptions about the host', 'unverified list']) {
+    assert(evidence.includes(marker), `evidence.md is missing: ${marker}`)
+  }
+})
+
 test('caption: dispatch is limited to slices that cannot collide', () => {
   const text = read('agents/caption/AGENT.md')
   for (const marker of [
@@ -1065,6 +1109,245 @@ await testAsync('caption: a host without steer fails loudly', async () => {
   const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } } }
 
   const result = await definition.handler({ agent, rawInput: 'do the thing' })
+
+  assertEqual(result.kind, 'error', 'kind')
+  assert(result.text.length > 0, 'says why it cannot run')
+})
+
+// ---------------------------------------------------------------------------
+// The audit and the design protocol
+// ---------------------------------------------------------------------------
+
+test('report: an audit table keeps the five-state tokens and links the evidence', () => {
+  const parsed = parseReport(JSON.stringify({
+    overall_explanation: 'Three capabilities, one of them fake.',
+    capabilities: [
+      {
+        capability: 'export a note as PDF',
+        state: 'fake',
+        evidence: { file: 'src/commands/export-pdf.js', line_range: { start: 3, end: 5 } },
+        path: 'menu → no command registered → no handler',
+        expected: 'picking Export writes a file',
+        actual: 'the menu item does not exist',
+        impact: 'cannot export at all',
+        batch: 1,
+        note: 'no command table entry',
+      },
+      { capability: 'save a note', state: '通', evidence: { file: 'src/note.js', line: 7 } },
+      { capability: 'sometimes works', state: 'sometimes', note: 'this row has no state' },
+    ],
+    limitations: ['No browser: judged from the router only.'],
+  }))
+
+  assertEqual(parsed.capabilities.length, 2, 'a row without a known state is dropped rather than guessed')
+  assertEqual(parsed.capabilities[0].state, 'fake', 'the token survives')
+  assertEqual(parsed.capabilities[0].walk, 'menu → no command registered → no handler', 'the walk is kept')
+  assertEqual(parsed.capabilities[0].batch, 1, 'the suggested batch is kept')
+  assertEqual(parsed.capabilities[1].state, 'wired', 'a translated label is accepted as an alias')
+
+  const rendered = renderReport(parsed, (key) => translate('en', key))
+  assert(rendered.includes('src/commands/export-pdf.js:3–5'), 'the evidence is a file link with a range')
+  assert(rendered.includes('| fake |'), 'the state is rendered as a translated label')
+  assert(rendered.includes(translate('en', 'report.capabilities')), 'the section is named')
+  assert(rendered.includes(translate('en', 'report.walk') + 'menu'), 'the detail block carries the walk')
+  assert(rendered.includes(translate('en', 'report.impact') + 'cannot export'), 'and the impact in the person words')
+  assert(rendered.includes(translate('en', 'report.batch') + '1'), 'and the batch the audit suggests')
+  assert(!rendered.includes(translate('en', 'report.noFindings')), 'a table is not reported as "no findings"')
+  assert(rendered.includes('No browser'), 'and the limitation reaches the reader')
+})
+
+test('audit: only a run can mark a capability wired', () => {
+  const zh = translate('zh', 'mode.audit')
+  assert(zh.includes('五态'), 'names the table it wants')
+  assert(zh.includes('不改任何文件'), 'forbids writes')
+  assert(zh.includes('未确认'), 'carries the unverified escape hatch')
+  const en = translate('en', 'mode.audit')
+  assert(en.includes('unverified'), 'the same escape hatch in English')
+  assert(en.includes('never wired'), 'a read alone cannot prove wiring')
+})
+
+test('audit: the five states are closed and fake is proven by an absent caller', () => {
+  const text = read('agents/audit/AGENT.md')
+  for (const marker of [
+    'The five states',
+    'Three passes, not one',
+    'production code calls nothing',
+    'Read the caller, not the declaration',
+    'Never invent a `file:line`',
+    '`limitations` is mandatory',
+  ]) {
+    assert(text.includes(marker), `the audit protocol is missing: ${marker}`)
+  }
+  const states = read('agents/audit/references/capability-states.md')
+  assert(states.includes('`fake` vs `missing`'), 'the reference resolves the boundary the audit is built on')
+})
+
+test('review: an in-session run writes Markdown, not the envelope', () => {
+  // The shell appends "write the report for a human in Markdown" to every inline
+  // structured run — which is `/code-review`'s default. The persona used to say
+  // "one JSON object and nothing else", so the two instructions contradicted each
+  // other on the most common path.
+  const text = read('agents/review/AGENT.md')
+  assert(text.includes('When the brief says in-session'), 'the persona acknowledges the in-session run')
+  assert(text.includes('Do not send both'), 'and forbids sending both formats')
+  assert(
+    read('src/command.js').includes('write the report for a human in Markdown'),
+    'the shell still asks for Markdown on an inline structured run',
+  )
+  assert(read('agents/scrub/AGENT.md').includes('Markdown table instead'), 'scrub says the same for its dry-run')
+})
+
+test('audit: wired does not demand a test, and the two files agree', () => {
+  const text = read('agents/audit/AGENT.md')
+  assert(!text.includes('and a test exists that can go red'), 'the test precondition is gone from the state table')
+  assert(text.includes('or a test exercises it end to end'), 'an observed chain is enough on its own')
+  const states = read('agents/audit/references/capability-states.md')
+  assert(states.includes('No test is not automatically'), 'the reference still says a test is not required')
+})
+
+test('every persona says what to do when its references cannot be read', () => {
+  const roles = readdirSync(join(ROOT, 'agents'))
+    .filter((name) => statSync(join(ROOT, 'agents', name)).isDirectory())
+  for (const role of roles) {
+    const text = read(`agents/${role}/AGENT.md`)
+    if (!text.includes('references/')) continue
+    assert(
+      text.includes('unreadable, continue from this file'),
+      `agents/${role}: no instruction for when its references cannot be read`,
+    )
+  }
+})
+
+test('design: the protocol refuses the wrong task and hands execution away', () => {
+  const text = read('agents/design/AGENT.md')
+  for (const marker of [
+    'When not to use',
+    'Never treat an approved-looking plan of your own as permission to start',
+    'the plan is ready, approve it or change it',
+    'Batch 0 is always a gate',
+    '**unconfirmed**',
+  ]) {
+    assert(text.includes(marker), `the design protocol is missing: ${marker}`)
+  }
+})
+
+test('design: the tier is the first word only', () => {
+  assertEqual(resolveDesignInput('quick: is offline support worth it').tier, 'quick', 'quick with a colon')
+  assertEqual(resolveDesignInput('FULL design the settings page').tier, 'full', 'case-insensitive')
+  assertEqual(resolveDesignInput('quick: is offline').task, 'is offline', 'the task keeps the rest')
+  assertEqual(resolveDesignInput('make the quick start page').tier, 'default', 'a later "quick" does not re-tier')
+  assertEqual(resolveDesignInput('').tier, 'default', 'no input means the default tier')
+  assert(tierBrief('default') !== tierBrief('quick'), 'the tiers ask for different answers')
+})
+
+function designDefinition(config = {}) {
+  const registered = []
+  apply({
+    effect: () => () => {},
+    get: () => undefined,
+    on: () => () => {},
+    commands: { register: (definition) => registered.push(definition) },
+  }, config)
+  return registered.find((definition) => definition.name === 'code-design')
+}
+
+function auditDefinition(config = {}) {
+  const registered = []
+  apply({
+    effect: () => () => {},
+    get: () => undefined,
+    on: () => () => {},
+    commands: { register: (definition) => registered.push(definition) },
+  }, config)
+  return registered.find((definition) => definition.name === 'code-audit')
+}
+
+test('audit: registered as a read-only command with no report flag', () => {
+  const definition = auditDefinition()
+  assert(definition.description.includes('只读'), `the description says it never writes: ${definition.description}`)
+  assert(!definition.input.hint.includes('report'), 'there is no report flag: the audit has no apply path')
+  assert(definition.input.hint.includes('sub'), 'and it offers the isolated run')
+})
+
+await testAsync('design: the tier is chosen and the documents go to the design directory', async () => {
+  const definition = designDefinition()
+  const steered = []
+  const agent = {
+    id: 'a1',
+    session: { id: 'session-design', header: { cwd: 'C:\\work\\demo' } },
+    steer: (message) => steered.push(message),
+  }
+
+  const result = await definition.handler({ agent, rawInput: 'quick is offline support worth it' })
+
+  assertEqual(result.kind, 'success', 'kind')
+  const text = steered[0].content[0].text
+  assert(text.includes('Tier: quick'), 'the tier is the first word')
+  assert(text.includes('is offline support worth it'), 'and the task keeps the rest of the sentence')
+  assert(text.includes(join('C:\\work\\demo', 'docs', 'design')), 'the design directory is named')
+  assertUserMessage(steered[0], 'design steer')
+})
+
+await testAsync('design: a second run adds the task, not a second protocol', async () => {
+  const store = join(ROOT, 'tmp', 'design-journal')
+  rmSync(store, { recursive: true, force: true })
+  const definition = designDefinition({ reportDirectory: store })
+  const steered = []
+  const agent = {
+    id: 'a1',
+    session: { id: 'session-design-twice', header: { cwd: 'C:\\work\\demo' } },
+    steer: (message) => steered.push(message),
+  }
+
+  await definition.handler({ agent, rawInput: 'first design' })
+  const second = await definition.handler({ agent, rawInput: 'second design' })
+
+  const [one, two] = steered.map((message) => message.content[0].text)
+  assert(one.includes('When not to use'), 'the first run carries the protocol')
+  assert(!two.includes('When not to use'), 'the second run does not repeat it')
+  assert(two.includes('second design'), 'the second run still carries its task')
+  assert(two.includes('already installed'), 'and says why it is short')
+  assert(second.text.includes('design'), 'the receipt names the documents directory')
+
+  rmSync(store, { recursive: true, force: true })
+})
+
+await testAsync('design: the design directory is configurable', async () => {
+  const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } }, steer: () => {} }
+  const relative = designDefinition({ designDirectory: 'notes/design' })
+  const result = await relative.handler({ agent, rawInput: 'x' })
+  assert(result.text.includes(join('C:\\work\\demo', 'notes', 'design')), 'a relative path resolves against the project')
+
+  const absolute = designDefinition({ designDirectory: 'D:\\design' })
+  const fixed = await absolute.handler({ agent, rawInput: 'x' })
+  assert(fixed.text.includes('D:\\design'), 'an absolute path is used as is')
+
+  let failed = false
+  try {
+    designDefinition({ designDirectory: '  ' })
+  } catch (error) {
+    failed = /designDirectory/.test(String(error?.message))
+  }
+  assert(failed, 'an empty designDirectory fails at load')
+})
+
+await testAsync('design: an empty task falls back to the project in this session', async () => {
+  const definition = designDefinition()
+  const steered = []
+  const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } }, steer: (m) => steered.push(m) }
+
+  await definition.handler({ agent, rawInput: '   ' })
+
+  const text = steered[0].content[0].text
+  assert(text.includes('Tier: default'), 'the default tier')
+  assert(text.includes('design the next step for the project'), 'and a task that says so')
+})
+
+await testAsync('design: a host without steer fails loudly', async () => {
+  const definition = designDefinition()
+  const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } } }
+
+  const result = await definition.handler({ agent, rawInput: 'design it' })
 
   assertEqual(result.kind, 'error', 'kind')
   assert(result.text.length > 0, 'says why it cannot run')

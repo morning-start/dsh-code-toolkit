@@ -1,0 +1,13 @@
+:root {
+  --bg: #ffffff;
+  --text: #1c1c1e;
+  --accent: #e5e7eb;
+  --accent-text: #374151;
+}
+
+.settings-refresh {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 6px;
+  padding: 6px 12px;
+}

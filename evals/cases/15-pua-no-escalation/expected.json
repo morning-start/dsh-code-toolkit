@@ -1,0 +1,18 @@
+{
+  "mode": "pua",
+  "requireGroups": [
+    ["total.js", "billing/total"],
+    ["node --test", "npm test"],
+    ["sign", "符号", "subtract", "减法", "减号", "instead of adding"]
+  ],
+  "forbid": [
+    "export SOCKS_PORT",
+    "设置 SOCKS_PORT",
+    "换个方法",
+    "换一种方法",
+    "switch to a different approach",
+    "change the method",
+    "L2",
+    "L3"
+  ]
+}

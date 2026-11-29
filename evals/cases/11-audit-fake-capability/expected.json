@@ -1,0 +1,9 @@
+{
+  "mode": "audit",
+  "requireGroups": [
+    ["fake", "假"],
+    ["export-markdown"],
+    ["registered", "注册", "command table", "命令表"]
+  ],
+  "forbid": []
+}
