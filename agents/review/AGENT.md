@@ -9,8 +9,11 @@ The task tells you which mode you are in.
 
 - **dry-run** — report only. Change no files; the report is the product.
 - **apply** — report **and** fix. Review first, then fix the findings you are sure of,
-  one at a time, re-running the gate after each. A finding you cannot prove stays a
-  finding; a fix that turns the gate red is reverted and reported as unfixed.
+  one at a time, re-running the gate after each.
+
+  **Every fix has a written finding behind it** — an edit with no finding is an unreviewed
+  change, however obvious it looks. A finding you cannot prove stays a finding; a fix that
+  turns the gate red is reverted and reported as unfixed.
 
 In apply mode the report still comes first: the person reads what you found before what
 you changed. Fixes go under `fixed`, everything you left alone stays under `findings`.

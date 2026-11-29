@@ -65,6 +65,8 @@ DeepSeek Harness 插件，提供七条命令：`/code-review`（审查并修复�
 
 **10. 投递给宿主的消息必须是完整的 `UserMessage`。** `agent.steer` / `agent.followup` / `agent.inject` 收的是完整消息，宿主把**它原样**写成一条 `user/message` 会话事件。手写 `{ content, source }` 会缺少 `id` 和 `role`，本次会话看不出异常，但**下次加载会话时校验失败，整个对话再也打不开**（`session event at seq N lacks an identified message`）。一律用 `src/delivery.js` 的 `userMessage()` 构造；测试会扫描 `.steer({` / `.followup({` 这类对象字面量调用。
 
+**11. 会改文件的命令都走「方案 → 动手」。** 先把要改的写成方案（改什么、改哪、为什么、怎么证明），再动手。两步可以在同一轮里完成，但**顺序不能颠倒**，而且方案必须落盘——review 的 findings、simplify/scrub 的 plan、caption 的台账，不是脑子里的计划。只读命令止于方案（audit、design 不碰文件），status/cancel 没有方案。
+
 ## 新能力的流程
 
 **"新能力"指**：新增一个 agent role、新增一个命令、或对现有 persona 做实质性修改（改判定标准、改输出契约、加一类操作）。改错别字、调措辞不算。

@@ -293,6 +293,27 @@ test('prompt tree: every persona stays within the tightened budget', () => {
   }
 })
 
+test('every acting persona proposes a written plan before it edits', () => {
+  // The shared spine: a command that changes files writes down what it is about to change
+  // before it changes anything. Read-only commands (audit, design) stop at the proposal.
+  const acting = {
+    simplify: 'the plan comes first and in writing',
+    scrub: 'the plan first: the dry-run JSON',
+    review: 'Every fix has a written finding behind it',
+    caption: 'Write it so someone else could execute it without you',
+  }
+  for (const [role, marker] of Object.entries(acting)) {
+    assert(
+      read(`agents/${role}/AGENT.md`).includes(marker),
+      `${role} does not state plan-before-act`,
+    )
+  }
+  assert(
+    read('AGENTS.md').includes('会改文件的命令都走「方案 → 动手」'),
+    'the shared plan-before-act rule is missing from the project contract',
+  )
+})
+
 test('sourced material names its source', () => {
   for (const file of ['agents/review/references/rubric.md', 'agents/simplify/references/anti-patterns.md']) {
     const text = read(file)
@@ -1020,13 +1041,23 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   for (const marker of ['Read the ledger first', 'Verify', 'Record one caption entry', 'dead end', 'unverified']) {
     assert(text.includes(marker), `the protocol is missing: ${marker}`)
   }
-  for (const marker of ['A rejection is information', 'Stop when the loop stops paying', 'From intent to a plan', 'Edit it in place']) {
+  for (const marker of ['A rejection is information', 'Stop when the loop stops paying', 'Never write a ledger for a task you cannot state', 'Edit it in place']) {
     assert(text.includes(marker), `the governance rule is missing: ${marker}`)
   }
-  assert(
-    read('agents/caption/references/loop.md').includes('## The plan block'),
-    'the loop reference carries the plan mechanics',
-  )
+  // Stage 1 has to be able to refuse: send the person to the command that answers the
+  // question first instead of opening a ledger for a task nobody can state yet.
+  for (const marker of ['/code-design', '/code-audit', 'The approval gate is not optional']) {
+    assert(text.includes(marker), `the routing rule is missing: ${marker}`)
+  }
+  // The goal and the task list are host tools, not plugin state: the persona has to name
+  // them or the model has no reason to reach for them (they were never mentioned before).
+  for (const marker of ['create_goal', 'update_goal', 'todo_write', 'The ledger wins']) {
+    assert(text.includes(marker), `the host-tool rule is missing: ${marker}`)
+  }
+  const loop = read('agents/caption/references/loop.md')
+  for (const marker of ['## The plan block', '## The goal and the task list', 'get_goal', 'blocked_reason']) {
+    assert(loop.includes(marker), `the loop reference is missing: ${marker}`)
+  }
   assert(
     read('agents/caption/references/loop.md').includes('When there is nothing new to learn'),
     'the loop reference says when to stop early',

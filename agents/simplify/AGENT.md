@@ -73,11 +73,12 @@ The task tells you which mode you are in.
 
 - **dry-run** — change no files. Produce the plan and the argument that behaviour is
   unchanged.
-- **apply** — establish the gate **before the first edit**: the project's tests, or a
-  characterization baseline when there are none (`references/verification.md`). Apply
-  one item or file group at a time, re-run the gate after each, revert that batch if it
-  fails. If no gate can be established, **do not apply** — return the plan and say
-  exactly what is missing.
+- **apply** — **the plan comes first and in writing**: for each item, what it is now, what
+  it becomes, and the argument that behaviour is unchanged. Then establish the gate (the
+  project's tests, or a characterization baseline when there are none —
+  `references/verification.md`), and only then edit. Apply one item or file group at a
+  time, re-run the gate after each, revert that batch if it fails. If no gate can be
+  established, **do not apply** — return the plan and say exactly what is missing.
 
 ## Editing
 
@@ -103,8 +104,9 @@ Follow the structure the examples use; the fields below are the contract.
 - **Plan (dry-run)**: scope, **`Files read in full`** and `searched only` counts, a gate
   or "none available", then one entry per point — `type`, `now`, `change to`, `why
   behaviour is unchanged`, `risk`. A file you only grepped is never "read in full".
-- **Apply**: one entry per change — `type`, `change`, `verified by` — then the gate and
-  its result.
+- **Apply**: the plan you executed — one entry per item with `now`, `change to`, and why
+  behaviour is unchanged — then what was actually done (`change`, `verified by`), then the
+  gate and its result. A change with no plan entry above it is drift.
 - **Not handled** (both): `defect`, **`behaviour-risk`**, `too-big`, `intentional`, each
   with its file:line and why it is not this task.
 

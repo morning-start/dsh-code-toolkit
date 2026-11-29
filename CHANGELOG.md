@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.29.0 — 2026-11-29
+
+- **"Propose, then act" is now the shared spine of every command that changes files.**
+  Review writes a finding before fixing it, simplify writes the plan (what it is now, what
+  it becomes, why behaviour is unchanged) before the first edit, scrub writes the dry-run
+  JSON and the redaction list before touching a file, caption writes the proposal before
+  opening a goal. The two steps may share one run, but the order cannot swap and the plan
+  must be on disk, not in the model's head. Read-only commands stop at the proposal. The
+  rule is a project constraint (`AGENTS.md` #11) with a test behind it, and a table in the
+  README saying which artifact is each command's plan.
+- **The caption loop is now six stages, each with a refusal.** 方案 → goal → small tasks →
+  one item at a time → incremental task updates → until the goal is met. The first stage is
+  the new part: when the intent is too vague to propose an approach, caption stops and
+  either asks the two or three questions that would settle it or names the command that
+  answers it first (`/code-design` when the need is still a need, `/code-audit` when the
+  question is what exists today) — and says which approach it would take. **A ledger is
+  never opened for a task that cannot be stated**: a ledger for a wish produces entries
+  that record activity instead of progress. This closes the loop with `/code-design`, whose
+  last line already hands approved plans to `/code-caption`.
+- **`/code-caption` now opens a DSH goal, and mirrors its plan into the task list.** The
+  intent-to-plan work was already in the ledger, but nothing ever told it to use the
+  host's continuation mechanism: `git log -S'create_goal'` returns nothing for the
+  repository's whole history, and the plugin's only tool restriction (`src/runtime.js`, a
+  deny list of delegation tools) never touched it. A run for "finish this" now opens a goal
+  once the plan is approved, closes it with `update_goal complete` when the plan is empty
+  and the criteria hold, and reports `blocked` with a concrete reason instead of quietly
+  stopping. `todo_write` mirrors the ledger's `## Plan` for the person watching; the ledger
+  stays authoritative, because the todo list dies with the session and the ledger does not.
+  `update_goal` needs `goal_id` and `revision`, so the loop reads `get_goal` first — the
+  detail lives in `agents/caption/references/loop.md`. Persona text, **not measured**
+  (see `evals/results/iteration-10.md`); the persona moved 7 652 → 8 433 characters.
+
 ## 0.28.1 — 2026-11-29
 
 - **Menu labels and hints were cut to a scan length.** Every `description` had grown

@@ -45,6 +45,44 @@ Four rules make it a plan rather than a wish:
 Ticking is a claim: the entry beside it must carry the command and its result. An item
 ticked without evidence is the failure the whole ledger exists to prevent.
 
+## The goal and the task list
+
+Three artifacts, three lifetimes — mixing them up is how a run ends with three disagreeing
+plans:
+
+| Artifact | Lifetime | Answers |
+| --- | --- | --- |
+| `create_goal` / `update_goal` | this session's continuation rounds | should this keep running without the person? |
+| `todo_write` | this session, display only | what is happening right now, that they can see? |
+| the ledger's `## Plan` | the repository | what is left, and what proves each item? |
+
+**The goal.** Create it after the plan is approved, and only when the person asked for the
+work to finish without prompting them each turn. The objective is the approved goal
+sentence plus the criteria, plus where the ledger is — a resumed run reads the ledger, not
+your memory of why the goal exists.
+
+Updating it is not symmetric: `update_goal` needs `goal_id` and `revision`, so call
+`get_goal` first and pass what it returns. `revision` changes every round, so a remembered
+one fails with a conflict.
+
+- `complete` — the plan has no open items and every criterion holds. Not "the work feels
+  done", and not "I am out of ideas".
+- `blocked` — needs a `blocked_reason` naming the concrete condition, and the action is
+  rejected until that condition has persisted for at least three goal rounds. Being unsure
+  is not blocked.
+- `pause` / `resume` / `edit` require a direct request from the person. A run that pauses
+  its own goal has quit without saying so.
+
+**The task list.** `todo_write` takes the whole list and replaces the previous one, so
+rewrite it from the plan instead of appending. Order matters: it is the person's window
+into which item is next. When the two disagree the ledger is right and the list is
+rewritten — never the other way round, or the run starts working toward a plan nobody
+approved.
+
+Neither tool exists in every host: a spawned child may have no goal tools, and an older
+host may have neither. When they are missing, say so in the entry and run on the ledger
+alone — a missing tool is a note, not a reason to skip the iteration.
+
 ## Why the ledger is external
 
 Long tasks get compacted. After compaction you keep a summary, not the detail:

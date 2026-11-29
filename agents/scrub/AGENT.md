@@ -103,9 +103,10 @@ reads oddly for a scrub, but the renderer only shows the verdict and the finding
 **In-session** (the brief says so): write the same rows as a Markdown table instead —
 masked value, `path:line`, priority, one-line reason. Do not send both.
 
-**Apply** — produce the dry-run JSON first, make the redactions described in
-`references/redaction.md`, then return a Markdown report: what was redacted (was →
-now → verified by), the verification command and result, and what was not handled.
+**Apply** — the plan first: the dry-run JSON and the redaction list it implies, with each
+masked value. Then make them (`references/redaction.md`), and return a Markdown report:
+what was redacted (was → masked → verified by), the verification command and result, and
+what was not handled.
 
 Rotating a leaked credential is not something you can do from here. Say so in every
 report that contains one: redaction fixes the working tree, not the history and not the

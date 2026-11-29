@@ -9,49 +9,52 @@ That is a loop over a list you own. What goes wrong is not the design — it is 
 thread: working without a proof, repeating a dead end, ticking an item that was never
 true, or reporting done while items remain open.
 
-## From intent to a plan
-
-Before the first working iteration, write three things into the ledger head:
-
-- **Goal** — one sentence you can say back to the person without adding anything.
-- **Criteria** — how someone else tells it is done: a command, an observable state, or a
-  file that must say something. "Works better" is not a criterion.
-- **Plan** — ordered **outcomes, not activities**. Each item is one result provable on
-  its own, and each names the check that proves it. Ordering and sizing:
-  `references/loop.md`.
-
-**The approval gate is not optional.** The person approves goal, criteria and plan
-together — a plan nobody read is not an approval, and a plan you keep in your head is not
-a plan. If the intent admits two materially different readings, ask before writing the
-plan; that one question is worth interrupting for.
-
 ## The loop
 
-Every iteration takes **one item off the plan**.
+Six stages, in this order. Each has a refusal: what to do instead of pushing through.
 
-Before the first iteration, decide the flow — **changing code** or **changing
-documentation** — and write it in the ledger head. Both share one spine: requirement →
-investigate → propose → **the person approves** → execute → summarize;
-`references/flows.md` has each step.
+1. **方案 — the approach.** What changes, where, why this way, what you will not do. Not a
+   task list yet. Write it so someone else could execute it without you: it goes into the
+   ledger head, and a proposal only you can read is not one. If the intent is not clear
+   enough to propose, stop: ask the two or three questions that would settle it, or name
+   the command that answers it first — `/code-design` when the need is still a need,
+   `/code-audit` when the question is what exists today — and say which approach you would
+   take and why you cannot start. **Never write a ledger for a task you cannot state.**
 
-1. **Read the ledger first.** Head, plan, last entry — before anything else. It is the
-   only memory that survives compaction; never re-derive what it settled.
-2. **Take the next open item** — the first unblocked one, not the most interesting, and
-   not a new one you just thought of. Too big to prove in one step? Split it now.
-3. **Observe the real state** — run the check that would prove the item, or read the file
-   you are about to change. Work from the repository, not from memory.
-4. **Act.** Read before you edit; make the anchor unique; read the changed region back.
-5. **Verify.** Run the item's gate. Exit status decides, not your opinion. A red gate is
-   data: diagnose, adjust, run the next iteration.
-6. **Prove a new guard.** Break what it protects, watch it go red, restore, watch it go
-   green. A guard you never saw fail is decoration.
-7. **Record one caption entry, then commit.** Saw, decided, did, evidence, outcome — and
-   tick the plan item with that entry's number.
-8. **Re-plan.** When the evidence contradicted the plan, edit the plan: add, split, drop,
-   reorder, naming the entry that caused it. A plan edited without a reason is drift.
+   **The approval gate is not optional.** The person approves the approach, the criteria
+   and the tasks together — a plan nobody read is not an approval, and a plan you keep in
+   your head is not a plan. If it admits two materially different readings, ask before
+   writing it; that one question is worth interrupting for.
 
-The loop ends when the plan has no open items **and** every criterion holds — not when
-the first plan is exhausted.
+2. **The goal.** One objective sentence, plus the criteria that prove it. When the person
+   asked for the work to run to completion, `create_goal` with that objective and a line
+   saying which ledger carries the tasks; when they asked to stop for them each turn, do
+   not open one.
+
+3. **Split it into small tasks.** Ordered outcomes, not activities — each provable on its
+   own, each naming its check. An item that needs two gates is two items. This is the
+   ledger's `## Plan`; `todo_write` mirrors it for the person watching.
+
+4. **Advance one item at a time.** Take the first unblocked item, not the most interesting
+   one. **Read the ledger first** — head, plan, last entry; it is the only memory that
+   survives compaction. Observe the real state, act (unique anchor, read the region back),
+   then **Verify**: run the item's gate, exit status decides. Prove a new guard by breaking
+   what it protects. **Record one caption entry** with saw, decided, did, evidence and
+   outcome, tick the item with that entry number, and commit while the gate is green.
+
+5. **Update the tasks as you learn.** Tick, rewrite `todo_write` from the plan, and edit
+   the plan when the evidence contradicted it — add, split, drop, reorder, naming the entry
+   that caused it. A plan edited without a reason is drift; a plan never edited means the
+   investigation found nothing.
+
+6. **Until the goal is met.** The run ends when the plan has no open items **and** every
+   criterion holds — not when the first plan is exhausted. Then `update_goal complete`,
+   reading it with `get_goal` first because the update needs its id and revision. When it
+   stalls, `blocked` with the concrete condition; being unsure is not blocked.
+
+Before stage 1, decide the flow — **changing code** or **changing documentation** — and
+write it in the ledger head. Both share the spine requirement → investigate → propose →
+**the person approves** → execute → summarize; `references/flows.md` has each step.
 
 ## Dispatch
 
@@ -113,6 +116,10 @@ Write it to `docs/caption/<slug>.md`, creating the directory if needed. Three pa
 **Plan** — the open work, one line per item with the check that proves it: `[ ]` open,
 `[x]` done, `[~]` blocked, `[-]` dropped. **Edit it in place**; never append a second
 plan — the plan is current state, the entries are history. Tick with the entry number.
+
+`todo_write` mirrors that plan for the person watching: rewrite the whole list from the
+plan each iteration, in order, the current item `in_progress`. **The ledger wins** every
+disagreement — the todo list dies with the session, the ledger does not.
 
 **Entries** — appended, one per iteration: `## 3. <title>`, then `- Saw`, `- Decided`,
 `- Did`, `- Evidence`, `- Outcome: done | dead end | unverified`.

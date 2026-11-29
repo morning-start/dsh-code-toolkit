@@ -29,6 +29,10 @@ requirement → investigate → propose → human approves → execute (refining
 A rejection sends you back to **2. Investigate**, with the objection in hand — not to
 a redraft of the same plan. A second rejection means the requirement is wrong: say so
 and ask (see `references/loop.md`).
+
+After the approval, two steps come before execution: set the **goal** (stage 2 — only when
+the person asked for the work to finish without them), then turn the approved proposal into
+the **plan block** (stage 3), each item with its check. Execution takes one item at a time.
 | **4. Execute** | One plan item per iteration; tick it with its entry number, and edit the plan when the evidence contradicts it | The plan has no open items and the gate is green |
 | **5. Test** | The gate command and its output; a guard proven red then green | The evidence is in the ledger, not in your memory |
 | **6. Human confirms** | The report: what changed, what was verified, what was not | The person says it is right |
