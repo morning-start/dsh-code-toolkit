@@ -39,6 +39,7 @@ DeepSeek Harness 插件，提供七条命令：`/code-review`（审查并修复�
 | `evals/` | 确定性测试、评测用例、打分器、验收流程、结果记录 | 维护者、CI（**进 git，不进 npm 包**） |
 | `locale/` | 插件元数据（标题、描述） | 宿主插件面板 |
 | `.agents/skills/agent-creator/` | 本仓库自己的项目技能：创建 / 优化 / 测评角色人格 | 在本仓库工作的 agent（**不进 npm 包**） |
+| `docs/tooling-map.md` | 功能模块 ↔ 宿主服务/工具的对照表，含被否掉的候选和理由 | 维护者（**不进 npm 包**） |
 | `tmp/` | 一次性产物，已 gitignore | 无 |
 
 插件详情页回落到 `README.md`：宿主渲染详情文档时不支持图片，单图文档只会显示成一行 alt 文字，所以不要声明 `meta.detail`。
@@ -170,7 +171,7 @@ evals/cases/<NN>-<slug>/
 ## 常用命令
 
 ```powershell
-npm test                                   # 确定性测试（134 项，不需要模型）
+npm test                                   # 确定性测试（137 项，不需要模型）
 node evals/run.mjs --verbose               # 同上，逐项打印
 node .agents/skills/agent-creator/scripts/role-report.mjs   # 各角色人格的长度/余量/孤儿引用
 node evals/case-setup.mjs --case 03-shared-retry-counter --out tmp/eval/03
@@ -181,7 +182,7 @@ node evals/score.mjs --case 03-shared-retry-counter --report tmp/eval/03/with/re
 
 ## 改 DSH 接口之前
 
-这个插件用到的宿主 API（`ctx.commands`、`ctx.subagents.startActivation`、`ctx.userQuestions`、`ctx.on('agent/created')`、`ctx.tools.restrict`、`ctx.systemPrompt.section`）都随 DSH 版本变。动它们之前先加载 `dsh-doc` 技能，读当前安装版本的文档和源码，别凭记忆写。
+这个插件用到的宿主 API 都在 `docs/tooling-map.md` 的模块表里（`ctx.commands`、`ctx.subagents.startActivation`、`ctx.tools.restrict` / `ctx.tools.get`、`ctx.systemPrompt.section`、`ctx.on('agent/created')`、`ctx.get('settings')`、`ctx.effect`），它们随 DSH 版本变。动它们之前先加载 `dsh-doc` 技能，读当前安装版本的文档和源码，别凭记忆写。要新增一个宿主能力时，先查 `cordis_inspect_query` 的服务目录，别先写代码。
 
 ## 不要做
 

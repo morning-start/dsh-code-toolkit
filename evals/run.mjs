@@ -97,6 +97,25 @@ const t = (key) => translate('en', key)
 // A. package metadata
 // ---------------------------------------------------------------------------
 
+test('personas use the host tool for their job, and never dispatch what the plugin spawned', () => {
+  // The rule from docs/tooling-map.md: a tool goes into a persona when the tool's contract
+  // matches the module's job — and a persona whose child the plugin already spawned must not
+  // name `subagent`, or the child fans out from inside the isolation.
+  assert(read('agents/design/AGENT.md').includes('ask_user_question'), 'design asks with the host tool')
+  assert(read('agents/simplify/AGENT.md').includes('todo_write'), 'simplify tracks with the host tool')
+  assert(read('agents/scrub/AGENT.md').includes('todo_write'), 'scrub tracks with the host tool')
+  assert(read('agents/caption/references/flows.md').includes('ask_user_question'), 'the gate is a decision')
+  for (const role of ['review', 'simplify', 'scrub']) {
+    const text = read(`agents/${role}/AGENT.md`)
+    assert(!text.includes('`subagent`'), `${role} must not tell its child to spawn`)
+    assert(!text.includes('`subagent_fork`'), `${role} must not tell its child to fork`)
+  }
+  assert(
+    read('docs/tooling-map.md').includes('Never tell a persona to spawn'),
+    'the rule is written down where the next change will look',
+  )
+})
+
 test('package.json is valid and declares the bundle patch', () => {
   const pkg = JSON.parse(read('package.json'))
   assertEqual(pkg.type, 'module', 'type')
@@ -1051,12 +1070,16 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   }
   // The goal and the task list are host tools, not plugin state: the persona has to name
   // them or the model has no reason to reach for them (they were never mentioned before).
-  for (const marker of ['create_goal', 'update_goal', 'todo_write', 'The ledger wins']) {
+  for (const marker of ['create_goal', 'update_goal', 'todo_write', 'The ledger wins', '| deps:', '| owner:', 'wait_agent', 'ask_user_question']) {
     assert(text.includes(marker), `the host-tool rule is missing: ${marker}`)
   }
   const loop = read('agents/caption/references/loop.md')
-  for (const marker of ['## The plan block', '## The goal and the task list', 'get_goal', 'blocked_reason']) {
+  for (const marker of ['## The plan block', '## The goal and the task list', 'get_goal', 'blocked_reason', '## Continuing a long run', 'update_goal resume', 'schedule_create']) {
     assert(loop.includes(marker), `the loop reference is missing: ${marker}`)
+  }
+  const dispatch = read('agents/caption/references/dispatch.md')
+  for (const marker of ['## Waves and the dispatch table', '## Running a wave', 'wait_agent', 'list_agents', 'workflow']) {
+    assert(dispatch.includes(marker), `the dispatch reference is missing: ${marker}`)
   }
   assert(
     read('agents/caption/references/loop.md').includes('When there is nothing new to learn'),
@@ -1231,6 +1254,26 @@ test('caption: a new task with no plan falls back to the entry count', () => {
   assertEqual(ledger.entries.length, 1, 'entries still counted')
 })
 
+test('caption: deps and owner decide the next wave', () => {
+  const text = [
+    '# Caption: graph',
+    '',
+    '## Plan',
+    '- [x] 1. One — gate: a',
+    '- [ ] 2. Two — gate: b | deps: 1',
+    '- [ ] 3. Three — gate: c | deps: 1 | owner: agent-a',
+    '- [ ] 4. Four — gate: d',
+    '- [ ] 5. Five — gate: e | deps: 3',
+  ].join('\n')
+  const { plan } = parseLedger(text)
+  assertEqual(plan.total, 5, 'five items')
+  assertEqual(plan.inFlight, 1, 'one item is out with a child')
+  assertEqual(plan.ready, 2, 'items 2 and 4 are unblocked and unowned')
+  assertEqual(plan.items[1].deps.join(','), '1', 'deps are parsed')
+  assertEqual(plan.items[2].owner, 'agent-a', 'the owner is parsed')
+  assertEqual(plan.items[4].deps.join(','), '3', 'a dep on an open item keeps it out of ready')
+})
+
 test('caption: a ledger is found by slug, position, or unique fragment', () => {
   const ledgers = [
     { slug: '2026-11-sum', title: 'Caption: sum empty' },
@@ -1260,7 +1303,7 @@ await testAsync('caption: list names the ledgers without steering, resume inject
   mkdirSync(join(fake, 'docs', 'caption'), { recursive: true })
   writeFileSync(
     join(fake, 'docs', 'caption', '2026-11-sum.md'),
-    '# Caption: sum empty\n\n- Gate: `node --test`\n\n## Plan\n- [x] 1. One\n- [ ] 2. Two\n\n## 1. One\n- Outcome: done\n',
+    '# Caption: sum empty\n\n- Gate: `node --test`\n\n## Plan\n- [x] 1. One\n- [ ] 2. Two — gate: b | owner: agent-a\n\n## 1. One\n- Outcome: done\n',
   )
 
   const definition = captionDefinition({ reportDirectory: store })
@@ -1271,6 +1314,7 @@ await testAsync('caption: list names the ledgers without steering, resume inject
   assertEqual(listed.kind, 'success', 'list kind')
   assert(listed.text.includes('2026-11-sum'), 'names the ledger')
   assert(listed.text.includes('计划 1/2'), `shows plan progress: ${listed.text}`)
+  assert(listed.text.includes('1 项在飞'), `shows what a child owns: ${listed.text}`)
   assertEqual(steered.length, 0, 'list must not steer')
 
   const resumed = await definition.handler({ agent, rawInput: 'resume 2026-11-sum' })

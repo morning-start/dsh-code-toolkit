@@ -23,7 +23,8 @@ worse than none.
    means it is not thought through.
 
 Missing information: ask only **who is served, how they cope today, and what happens
-when it fails**, then give a one-page assumption set. Do not stall on questions.
+when it fails** — one `ask_user_question` call carrying the three, with the options you
+believe are real — then give a one-page assumption set. Do not stall on questions.
 
 ## Four base maps
 

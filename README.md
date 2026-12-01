@@ -83,6 +83,17 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 
 统一的好处是行为一致：都立刻返回、都先定范围、失败都发一条说明、都写 journal；差异只留在声明里，不再散落在每个 handler 中。测试会检查 `index.js` 里没有直接 `ctx.commands.register`——绕开外壳就等于又写了一遍。
 
+## 和宿主的分工
+
+这个插件不重造宿主已经有的东西。两类替代，不能混：
+
+- **（S）服务**：插件代码做的事，宿主有服务 → 直接调。命令注册 `ctx.commands`、隔离运行 `ctx.subagents`、persona 注入 `ctx.systemPrompt`、子 agent 工具限制 `ctx.tools.restrict`、语言 `settings`。
+- **（T）工具**：模型做的事，宿主有工具 → persona 里只写工具名，不写怎么做。续跑用 `create_goal`、进度用 `todo_write`、派工用 `subagent` / `wait_agent`、提问用 `ask_user_question`、大规模编排用 `workflow`、无人值守用 `schedule_create`。
+
+一条容易搞反的推论：**插件已经派出去的孩子，不能再被告知去派**。`review sub` / `simplify sub` / `scrub sub` 是 `src/runtime.js` 派的，它们的 persona 里不能出现 `subagent`，否则孩子会在刚建好的隔离里再扇出。只有跑在你自己会话里的 `/code-caption` 才派工。
+
+每个功能模块对着哪个宿主机制、哪些候选被否掉（以及为什么），在 [docs/tooling-map.md](docs/tooling-map.md)。
+
 ## 提示词不是两个文件
 
 `agents/` 按 skill 的三层结构组织，而不是把全部规则塞进一个 prompt：
@@ -215,6 +226,50 @@ caption 不是「你给任务，它照着做」。你给的是一句**意图**�
 你说了「做到完成为止」，它在方案批准后建 goal；收口时 `update_goal complete`，卡住时 `blocked` 并写出具体阻因。没说「跑到底」就不建——goal 会真的让会话自动续轮，不该替你做主。`todo_write` 每轮从 Plan 重写一遍，**台账永远是对的**：todo 随会话消失，台账不会。
 
 改计划是常态而不是失败：调查出结果后加、拆、删、重排都行，但每次都要写清是哪一条、为什么。一条**永远没被改过**的计划，说明调查没发现任何东西。
+
+### 编排：依赖图 + 派工表
+
+计划不是平铺清单，是**依赖图**。每项可以带两个字段，于是「下一项」是算出来的，不是感觉出来的：
+
+```markdown
+## Plan
+- [x] 1. 复现失败 — gate: `node --test` 点名 `sum([])`（见条目 1）
+- [ ] 2. 钉住契约 — gate: 新测试在旧代码上通过 | deps: 1
+- [ ] 3. 修空输入 — gate: `sum([])` 为 0 | deps: 2
+- [ ] 4. 修导出入口 — gate: 真实导出一次 | deps: 2 | owner: agent-import
+```
+
+`deps` 全绿且没有 `owner` 的项＝**可做**；同一波里互不冲突的可做项并行。`owner` 在派出去的那一刻写上，结果记完清除——续跑的人看到它就知道该**收**，不是该**再派**。
+
+派工本身也进台账，只有根 agent 写：
+
+```markdown
+## Dispatch
+| child | lane | paths | gate | state | entry |
+| --- | --- | --- | --- | --- | --- |
+| agent-import | build | src/import/** | `node --test test/import` | running | — |
+| agent-copy | analysis | src/, docs/ | — | returned | 4 |
+```
+
+四条规矩：**分析线只读可以扇出；实现线每个孩子独占一组路径**（含台账在内的共享文件只属于根）；**派工→自己干一项→`wait_agent` 收齐→根在合并后的树上跑全量门禁**，孩子的绿不等于合并后的绿；**孩子不许再派**（插件已禁委派类工具）。每波最多三个孩子，每份报告不超过 20 行——上下文才是真的预算。
+
+用的是 DSH 官方工具：`subagent` / `subagent_fork` 派，`wait_agent` 收，`list_agents` 看谁还在跑，`send_message` 纠偏。
+
+### 官方机制优先，缺的自己补
+
+caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才自己造：
+
+| 能力 | 用谁的 | 说明 |
+|---|---|---|
+| 续跑 / 收口 / 卡住 | **官方** `create_goal` / `update_goal` | 迭代引擎是宿主的，六阶段只是每一轮的内容 |
+| 实时进度 | **官方** `todo_write` | 台账的投影，不是第二份计划 |
+| 派 / 收 / 看 / 纠偏 | **官方** `subagent`、`wait_agent`、`list_agents`、`send_message` | 孩子不能再派，也不能碰定时任务 |
+| 大规模编排 | **官方** `workflow` | 只在明确要求「workflow」或波次很大时用 |
+| 提问 | **官方** `ask_user_question` | 方案说不清时问那两三个问题 |
+| 无人值守 | **官方** `schedule_create` | 保证弱：不保证执行、可能重复、关掉 Host 会丢，所以由人创建并带停止条件 |
+| 计划 / 依赖 / 派工记录 | **自己的台账** | 宿主没有跨会话的计划存储，这是唯一必须自造的 |
+
+最后一行是被动选择，不是偷懒：`todo_write` 随会话消失，goal 重开就被 disarm，只有仓库里的台账能跨会话、跨机器、进 git。
 
 ### 台账是入口
 

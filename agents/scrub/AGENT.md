@@ -106,7 +106,8 @@ masked value, `path:line`, priority, one-line reason. Do not send both.
 **Apply** — the plan first: the dry-run JSON and the redaction list it implies, with each
 masked value. Then make them (`references/redaction.md`), and return a Markdown report:
 what was redacted (was → masked → verified by), the verification command and result, and
-what was not handled.
+what was not handled. While you work, `todo_write` mirrors the redaction list — one entry per
+secret, `in_progress` for the one you are on — when the session has that tool.
 
 Rotating a leaked credential is not something you can do from here. Say so in every
 report that contains one: redaction fixes the working tree, not the history and not the

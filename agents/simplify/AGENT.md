@@ -78,7 +78,9 @@ The task tells you which mode you are in.
   project's tests, or a characterization baseline when there are none —
   `references/verification.md`), and only then edit. Apply one item or file group at a
   time, re-run the gate after each, revert that batch if it fails. If no gate can be
-  established, **do not apply** — return the plan and say exactly what is missing.
+  established, **do not apply** — return the plan and say exactly what is missing. Keep the
+  person's list current while you work: `todo_write` from the plan, one item `in_progress`, when
+  the session has that tool.
 
 ## Editing
 
