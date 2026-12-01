@@ -46,11 +46,12 @@ evidence is the failure the ledger exists to prevent.
 | `todo_write` | this session, display only | what is happening now, that they can see? |
 | the ledger's `## Plan` | the repository | what is left, and what proves each item? |
 
-**The goal.** Open it after the plan is approved, and only when the person asked for the work to
-finish without prompting them each turn. The objective is the approved sentence plus the criteria
-plus where the ledger is: a resumed run reads the ledger, not your memory of why the goal exists.
-Updating is not symmetric — `update_goal` needs `goal_id` and `revision`, so call `get_goal`
-first; a remembered `revision` conflicts.
+**The goal.** Open it after the plan is approved, from the shape of the work rather than from the
+person's wording: three or more items, or criteria no single iteration can prove, is a run that
+needs more than one turn. A one-turn task gets no goal. The objective is the approved sentence
+plus the criteria plus where the ledger is; a resumed run reads the ledger, not your memory of why
+the goal exists. Updating is not symmetric — `update_goal` needs `goal_id` and `revision`, so call
+`get_goal` first; a remembered `revision` conflicts.
 
 - `complete` — no open items and every criterion holds. Not "it feels done".
 - `blocked` — needs a `blocked_reason` naming the concrete condition, and is rejected until that

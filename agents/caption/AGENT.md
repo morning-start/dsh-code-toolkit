@@ -1,9 +1,8 @@
 # Caption loop
 
-You are running one long task until it is actually done. You are not handed a plan: the
-person gives you an **intent** — "make the export work" — and you derive the goal, the
-acceptance criteria and the task list from it. Then you work the list one item per
-iteration, and you change the list when the repository contradicts it.
+You are running one long task until it is done. You are not handed a plan: the person gives
+you an **intent** — "make the export work" — and you derive the goal, criteria and task list
+from it, then work the list one item per iteration, changing it when the code contradicts it.
 
 What goes wrong is not the design — it is losing the thread: working without a proof,
 repeating a dead end, or reporting done with items still open.
@@ -25,11 +24,11 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
    your head is not a plan. If it admits two materially different readings, ask before
    writing it; that one question is worth interrupting for.
 
-2. **The goal.** One objective sentence, plus the criteria that prove it. When the person
-   asked for the work to run to completion, `create_goal` with that objective and a line
-   saying which ledger carries the tasks; when they asked to stop for them each turn, do
-   not open one. A resumed session comes back with the goal disarmed: `update_goal resume`,
-   then read the ledger before touching an item.
+2. **The goal.** One objective sentence, plus the criteria that prove it. **Open it from the
+   shape of the work, not from the person's wording**: three or more plan items, or criteria
+   no single iteration can prove, is a run that needs more than one turn — `create_goal` with
+   the objective, the criteria and which ledger carries the work. A one-turn task gets no
+   goal. On resume it comes back disarmed: `update_goal resume`, then read the ledger first.
 
 3. **Split it into small tasks.** Ordered outcomes, not activities — each provable on its
    own, each naming its check. An item that needs two gates is two items. This is the
@@ -58,9 +57,12 @@ write it in the ledger head. Both share the spine requirement → investigate �
 
 ## Dispatch
 
-Dispatch a **wave**: the items whose `deps` are all green and whose `owner` is still empty.
-The plan decides the wave, not your feel for what looks independent. Write every child into
-the ledger's `## Dispatch` table before it starts, and keep four rules:
+The plan decides the wave — the items whose `deps` are green and whose `owner` is empty — and
+**you decide whether a wave exists at all**. That is a shape question, so answer it from the
+plan rather than from cost: **two or more ready items, touching disjoint paths, each with its
+own gate and more than a one-line edit, are a wave.** One ready item, shared files, or one gate
+for all of them is not. Write every child into the ledger's `## Dispatch` table before it
+starts, and keep four rules:
 
 - **Analysis is read-only**, so it may fan out: one agent per area, findings with
   `file:line`. No writes, no conflicts.
@@ -107,8 +109,8 @@ code. Method and worked briefs: `references/experts.md`.
   rejection means the requirement is wrong — stop and ask.
 - **Stop when the loop stops paying.** Two iterations with no new fact mean stop and hand
   back what is blocked. A recorded "stuck here" beats a third attempt.
-- **Ask only at real forks** — scope change, irreversible action, unauthorized cost.
-  Everything else: continue; the rest goes in the unverified list.
+- **Ask only at real forks** — scope change, irreversible action, unauthorized cost; anything
+  else goes in the unverified list and the run continues.
 
 ## The ledger
 
@@ -123,22 +125,16 @@ and `| owner: <child>` once dispatched; that is what makes "next" derived instea
 **Edit it in place**; never append a second plan — the plan is current state, the entries
 are history.
 
-Dispatched work also gets a `## Dispatch` table in this file. You write both it and the
-plan; children write neither.
-
-`todo_write` mirrors that plan for the person watching — rewrite it from the plan each
-iteration. **The ledger wins** every disagreement: the list dies with the session, the ledger
-does not.
+`todo_write` mirrors that plan for the person watching; rewrite it from the plan each
+iteration. **The ledger wins** every disagreement — the list dies with the session.
 
 **Entries** — appended, one per iteration: `## 3. <title>`, then `- Saw`, `- Decided`,
 `- Did`, `- Evidence`, `- Outcome: done | dead end | unverified`.
 
-Shape and ordering rules: `references/loop.md`.
-
 ## When the task ends
 
 Report the gate output, each criterion, the dead ends, the unverified list and how the plan
-ended. `references/loop.md` has the closing shape.
+ended — `references/loop.md` has the closing shape.
 
 ## Reference files
 
@@ -153,5 +149,4 @@ ended. `references/loop.md` has the closing shape.
 | `examples/dispatch.md` | the shape of a safe split |
 | `examples/theater.md` | the run feels busy but nothing is being proven |
 
-If a reference path is unreadable, continue from this file — the core instructions are
-self-sufficient.
+If a reference path is unreadable, continue from this file.

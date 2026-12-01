@@ -2,6 +2,19 @@
 
 ## 0.30.0 — 2026-12-01
 
+- **The two autonomy triggers are shape predicates now, and a live run confirmed the dispatch
+  one.** "Open a goal when the person asked the work to run to completion" waited for a phrase a
+  plain task never contains; "dispatch when the briefs cost less than the work" was an estimate
+  that always came out negative. Both now read the plan: **three or more items, or criteria no
+  single iteration can prove**, opens a goal; **two or more ready items with disjoint paths, a
+  gate each and more than a one-line edit** is a wave. In run 4 — same fixture shape, nothing in
+  the prompt about agents or goals — caption dispatched two children in one message, wrote both
+  rows and owners before the first call, collected with `wait_agent`, and re-ran the merged gate
+  itself (10/10). `list_agents` still lists both grandchildren, so the split is verified by the
+  tree rather than by the report. It also decided on its own that a goal was warranted and called
+  `create_goal` — refused, because a delegated child cannot hold one. Both children then corrected
+  the parent's brief (a guessed test count, and a git ban it applied to itself but never passed
+  down), which are now two brief rules in `references/dispatch.md`.
 - **The caption protocol was run for real, three times, on fixtures that genuinely fail.** A
   delegated child with an empty context, given only the persona and a task, produced ledgers with
   plans, dependencies, dispatch tables and entries carrying exit codes; it proved its guards by

@@ -2,6 +2,11 @@
 
 ## What parallel buys, and what it costs
 
+**The test is shape, not cost.** Two or more ready items, disjoint paths, a gate each, and more
+than a one-line edit per slice — that is a wave; dispatch it. One item, shared files, or one gate
+for all of them is not a wave, whatever the size. The costs below decide only whether a wave that
+already passes the shape test should be split *further*.
+
 Parallelism pays when slices can be **decided independently** and their write sets are
 **disjoint**. It does not pay when:
 
@@ -108,6 +113,15 @@ it. A partial result is `[~]` with the blocker, never `[x]`.
 A brief without "may write" is an invitation to collide. When the slice needs a specialist, the
 brief also carries the expert paragraph — `references/experts.md` has the pattern and a worked
 example.
+
+Two things the brief must carry that are easy to forget, both found in a live run:
+
+- **Every constraint you were given for yourself.** If the work may not run git, or add a
+  dependency, or leave the tree, the child needs that sentence too. It inherits your words, not
+  your instructions — a run that banned git for itself still had two children run `git status`,
+  because the brief never said it.
+- **The command, not an expected count.** "`npm run test:alpha`" is checkable; "expect pass 3" is
+  a guess the child has to correct for you — both children in that run did, and were right.
 
 ## Merging
 

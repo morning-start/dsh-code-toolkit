@@ -1073,12 +1073,17 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   for (const marker of ['create_goal', 'update_goal', 'todo_write', 'The ledger wins', '| deps:', '| owner:', 'wait_agent', 'ask_user_question']) {
     assert(text.includes(marker), `the host-tool rule is missing: ${marker}`)
   }
+  // Both decisions are shape predicates, not things the person has to ask for. A live run
+  // (iteration 14) dispatched two children on the strength of the second line alone.
+  for (const marker of ['three or more plan items', 'two or more ready items']) {
+    assert(text.includes(marker), `the autonomy trigger is missing: ${marker}`)
+  }
   const loop = read('agents/caption/references/loop.md')
   for (const marker of ['## The plan block', '## The goal and the task list', 'get_goal', 'blocked_reason', '## Continuing a long run', 'update_goal resume', 'schedule_create']) {
     assert(loop.includes(marker), `the loop reference is missing: ${marker}`)
   }
   const dispatch = read('agents/caption/references/dispatch.md')
-  for (const marker of ['## Waves and the dispatch table', '## Running a wave', 'wait_agent', 'list_agents', 'workflow']) {
+  for (const marker of ['## Waves and the dispatch table', '## Running a wave', 'wait_agent', 'list_agents', 'workflow', 'shape, not cost', 'Every constraint you were given']) {
     assert(dispatch.includes(marker), `the dispatch reference is missing: ${marker}`)
   }
   assert(
