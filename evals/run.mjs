@@ -1259,6 +1259,49 @@ test('caption: a new task with no plan falls back to the entry count', () => {
   assertEqual(ledger.entries.length, 1, 'entries still counted')
 })
 
+await testAsync('caption: the decision rules ride in a system section, not only the message', async () => {
+  const store = join(ROOT, 'tmp', 'caption-section')
+  rmSync(store, { recursive: true, force: true })
+  const definition = captionDefinition({ reportDirectory: store })
+  const sections = []
+  const disposed = []
+  const agent = {
+    id: 'agent-section',
+    session: { id: 'session-section', header: { cwd: join(ROOT, 'tmp') } },
+    steer: () => {},
+    ctx: {
+      systemPrompt: {
+        getSectionOrder: () => 7,
+        section: (entry) => {
+          sections.push(entry)
+          return () => disposed.push(entry.name)
+        },
+      },
+    },
+  }
+
+  const first = await definition.handler({ agent, rawInput: 'make the export work' })
+  assertEqual(first.kind, 'success', 'the run is accepted')
+  assertEqual(sections.length, 1, 'one system section is installed')
+  assertEqual(sections[0].name, 'CODE_TOOLKIT_PROTOCOL', 'the section is named')
+  assertEqual(sections[0].order, 7, 'it takes the section order the host reports')
+  assert(sections[0].text.includes('create_goal'), 'it carries the goal trigger')
+  assert(sections[0].text.includes('subagent'), 'it carries the wave trigger')
+  assert(first.text.includes('系统提示'), `the receipt says which carrier it got: ${first.text}`)
+
+  // A second run replaces its own section: two copies is a reason to disagree with itself.
+  await definition.handler({ agent, rawInput: 'make the export work, again' })
+  assertEqual(disposed.length, 1, 'the previous section was disposed')
+  assertEqual(sections.length, 2, 'the replacement is a new section')
+
+  // A host without the service still injects; it just cannot say the rules are pinned.
+  const bare = { id: 'agent-bare', session: { id: 'session-bare', header: { cwd: join(ROOT, 'tmp') } }, steer: () => {} }
+  const third = await definition.handler({ agent: bare, rawInput: 'make the import work' })
+  assertEqual(third.kind, 'success', 'injection still works without the service')
+  assert(!third.text.includes('系统提示'), 'and the receipt does not claim a carrier it did not get')
+  rmSync(store, { recursive: true, force: true })
+})
+
 test('caption: deps and owner decide the next wave', () => {
   const text = [
     '# Caption: graph',

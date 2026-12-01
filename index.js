@@ -197,6 +197,24 @@ export function apply(ctx, config = {}) {
       descriptionKey: 'cmd.caption',
       hintKey: 'hint.caption',
       persona: personas.caption,
+      // The two decisions a caption run makes about itself go into a system section as well as
+      // the steered message: a long session compacts the message away, and losing these two
+      // rules looks exactly like "it never opens a goal and never splits the work".
+      systemNote: () => [
+        '## Code toolkit: caption run',
+        '',
+        'A caption loop is installed in this session. Two decisions in it are yours, and you take',
+        "them from the plan rather than from the person's wording:",
+        '',
+        '- **The goal.** When the plan has three or more items, or criteria no single iteration can',
+        '  prove, open one with `create_goal` before the first item — the objective, the criteria,',
+        '  and where the ledger is.',
+        '- **The wave.** When two or more ready items touch disjoint paths, each with its own gate',
+        '  and more than a one-line edit, dispatch them together with `subagent` in one message.',
+        '',
+        'The ledger under `docs/caption/` is authoritative: read it before each step, tick an item',
+        'only with the entry that proves it, and keep `todo_write` mirroring it.',
+      ].join('\n'),
       // A project accumulates ledgers, and "continue the current task" stops
       // meaning anything once there are five of them. `list` and `resume <name>`
       // read the ledger directory before anything is injected.

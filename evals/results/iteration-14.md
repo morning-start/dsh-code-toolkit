@@ -54,6 +54,24 @@ Both children told the parent its brief was wrong, and both were right:
 `references/dispatch.md` now carries both as brief rules: state the command rather than an expected
 count, and hand the child every constraint you were given for yourself.
 
+## The defect this round found after the run
+
+The user reported the opposite of run 4: in their own session, nothing is dispatched and no goal is
+opened. Both statements are true, and the difference is the **carrier**:
+
+| Lane | How the protocol arrives | Strength |
+| --- | --- | --- |
+| isolated child (`sub`) | `agent.ctx.systemPrompt.section(...)` — `src/runtime.js` | re-assembled into the prompt every step |
+| current session (`inject`, the default) | one steered **user message** — `src/command.js` | competes with the whole session, and a compaction can summarize it away |
+
+Run 4 loaded the protocol as the first thing in an empty context; a real session loads it as one
+message among hundreds, and a **second** run injects a single line ("the protocol is already
+installed"), so the rules then rest on a message that a compaction may already have eaten.
+
+`inject()` now also installs a `CODE_TOOLKIT_PROTOCOL` system section carrying the two decision
+rules, plus a receipt suffix so the person can tell which carrier the session got. Whether that
+changes behaviour in a real session is exactly the next measurement — it is not evidence yet.
+
 ## What this round did not measure
 
 - **The goal tier in-session.** Unchanged from iteration 13: one real session, one `/code-caption`.

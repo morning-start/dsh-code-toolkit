@@ -2,6 +2,18 @@
 
 ## 0.30.0 — 2026-12-01
 
+- **An injected run's decision rules now live in a system section, not only in the message.** The
+  persona was delivered to the current session as one steered user message (`src/command.js`),
+  while an isolated child gets a system-prompt section (`src/runtime.js`) — the same protocol at
+  two very different strengths. In a long session the message competes with everything else, and
+  a compaction can summarize it away; the second run of a command injects only a one-line "the
+  protocol is already installed", so the rules survive on nothing. `inject()` now also installs a
+  `CODE_TOOLKIT_PROTOCOL` section carrying the two decisions a run makes about itself — when the
+  plan warrants a goal, and when the ready items warrant a wave — replacing its own section on a
+  later run instead of stacking copies, and falling back silently on a host without the service.
+  The receipt ends with a suffix when the section was installed, so the person can see which
+  carrier their session actually got. This is the likely reason a live run dispatched two
+  children while a real session never opened a goal.
 - **The two autonomy triggers are shape predicates now, and a live run confirmed the dispatch
   one.** "Open a goal when the person asked the work to run to completion" waited for a phrase a
   plain task never contains; "dispatch when the briefs cost less than the work" was an estimate

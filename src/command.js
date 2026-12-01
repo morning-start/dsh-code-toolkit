@@ -4,6 +4,20 @@ import { outputLanguage } from './i18n.js'
 import { sessionKey } from './identity.js'
 
 /**
+ * System-prompt section that carries an injected run's decision rules.
+ *
+ * A child agent gets its persona as a system section (see `src/runtime.js`). An injected run
+ * used to get the protocol only as a steered user message, which competes with everything else
+ * in a long session and can be summarized away by a compaction. The rules that must not drift —
+ * when to open a goal, when to split into a wave — go here; the full protocol stays in the
+ * message, where it is readable and auditable.
+ */
+const PROTOCOL_SECTION = 'CODE_TOOLKIT_PROTOCOL'
+
+/** One section per agent; a second run replaces its own instead of stacking a copy. */
+const PROTOCOL_DISPOSERS = new WeakMap()
+
+/**
  * The receipt names where the task went and what it will do: the current
  * session or an isolated agent, a plan or an edit. A bare "submitted" leaves the
  * person guessing which of the four happened.
@@ -85,6 +99,8 @@ export class SessionCommand {
     // the next load. Build it the same way every other delivery does.
     await agent.steer(userMessage(spec.buildText({ rawInput, agent, locale, host, installed })))
 
+    const noteInstalled = this.installSystemNote(agent, { installed })
+
     if (sessionId) {
       await host.journal
         .write(sessionId, {
@@ -95,10 +111,36 @@ export class SessionCommand {
         .catch(() => undefined)
     }
 
+    // The suffix is the only way the person can see which carrier the session actually got:
+    // a host without the service falls back to the message alone, silently otherwise.
+    const carrier = noteInstalled ? t('cmd.systemNoteOn') : ''
     return {
       kind: 'success',
-      text: installed ? spec.receipt(rawInput, t, true, agent) : spec.receipt(rawInput, t, false, agent),
+      text: (installed ? spec.receipt(rawInput, t, true, agent) : spec.receipt(rawInput, t, false, agent)) + carrier,
     }
+  }
+
+  /**
+   * Put the run's decision rules where they cannot decay: a system section, the same carrier
+   * an isolated child gets. A host without the service, or an agent without a context, is left
+   * alone — the steered protocol is still there, just weaker.
+   */
+  installSystemNote(agent, { installed }) {
+    const { spec } = this
+    if (typeof spec.systemNote !== 'function') return false
+    const prompts = agent?.ctx?.systemPrompt
+    if (typeof prompts?.section !== 'function') return false
+    const text = spec.systemNote({ installed })
+    if (!text) return false
+    // Replace, never stack: two copies of the same rules is a reason to disagree with itself.
+    PROTOCOL_DISPOSERS.get(agent)?.()
+    const dispose = prompts.section({
+      name: PROTOCOL_SECTION,
+      order: prompts.getSectionOrder?.(PROTOCOL_SECTION) ?? 0,
+      text,
+    })
+    PROTOCOL_DISPOSERS.set(agent, typeof dispose === 'function' ? dispose : () => {})
+    return true
   }
 
   /** Scope-based task: inline by default, isolated with `sub`. */
