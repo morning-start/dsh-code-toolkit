@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.30.0 — 2026-12-01
+
+- **The caption protocol was run for real, three times, on fixtures that genuinely fail.** A
+  delegated child with an empty context, given only the persona and a task, produced ledgers with
+  plans, dependencies, dispatch tables and entries carrying exit codes; it proved its guards by
+  breaking them; it wrote probe scripts to check documentation claims and deleted them after. Two
+  runs correctly *declined* to dispatch (both slices behind one gate), and the third dispatched two
+  children in one message, recorded both rows and owners **before** the first `subagent` call,
+  collected with `wait_agent`, and re-ran the merged gate itself. `list_agents` afterwards still
+  showed both grandchildren, so the dispatch is verified by the tree rather than by the report.
+  **`create_goal` is structurally unavailable to a delegated child** — three attempts, one error:
+  `this goal operation requires a direct human turn on a top-level agent` — which means the goal
+  tier only exists in-session, and that half of the protocol remains unmeasured. See
+  `evals/results/iteration-13.md`.
+- **`docs/tooling-map.md`: every module against the host's own services and tools.** The scan
+  found one class of mistake repeated across personas — a mechanism described in our words when
+  the host has a tool — and one class of mistake waiting to happen: telling a persona to spawn a
+  child the plugin already spawned. `design` now asks its three questions with
+  `ask_user_question` instead of prose, `simplify` and `scrub` mirror their item lists into
+  `todo_write`, and the caption approval gate is named as a three-option question. Five
+  candidates were considered and refused with reasons (`ctx.approval` is a permission policy, not
+  a design decision; `ctx.workspaceChanges` records turn diffs, not branch scopes;
+  `ctx.actionCards` is a UI projection; `ctx.agentTeams` is a board for the Lead session;
+  `ctx.workflowEngine` is the engine under `workflow`, not a protocol). A test now fails if any
+  of `review` / `simplify` / `scrub` starts naming `subagent`.
+- **The caption reference pages are 18% smaller and one of them was broken.** `dispatch.md`
+  merged its two overlapping "when not to parallelize" lists into one and moved the child-failure
+  rules next to the wave they belong to; `loop.md` dropped the section that restated the plan
+  format; `experts.md` merged sizing into its rules. Two real defects fell out of the pass:
+  `flows.md` had a paragraph inserted **inside** Flow A's table, splitting it into two, and
+  `experts.md` had lost its lifecycle heading to an earlier merge. 37 520 → 30 693 characters.
+- **Every mechanism that the host already provides now uses the host's tool.** The sweep
+  found three of ours standing in for one of theirs: the clarification questions now go
+  through `ask_user_question`, `workflow` is documented as the official orchestrator with its
+  bar (explicit request, or a wave big enough that hand-dispatch stops paying), and the
+  unattended case is no longer a rule of ours — `schedule_create` is the official mechanism,
+  and it is bounded by what the installed `docs/user/guide/schedule.md` promises: a delivery
+  proves the message reached the inbox, **not that the model did the work**; exactly-once is
+  not guaranteed; closing the Host discards a message still waiting; a child is refused by
+  the schedule tools. So a run is scheduled only when the person asks, and carries a stop
+  condition. The ledger stays ours because the host has no cross-session plan store —
+  `todo_write` dies with the session and a resumed goal comes back disarmed.
+- **The caption plan is a dependency graph, not a flat list.** Items take `| deps: 2,3` and
+  `| owner: <child>`; `src/caption.js` parses both and derives `ready` (deps all done, no
+  owner) and `inFlight` (open with an owner), so "what is next" is computed instead of felt.
+  `list` and `/code-status` show it: `计划 2/5 · 1 项在飞`.
+- **Dispatch is recorded, and runs in waves.** The ledger gains a `## Dispatch` table
+  (child / lane / paths / gate / state / entry) that only the root writes. A wave is the
+  ready items with disjoint write sets, capped at three children, each required to answer in
+  at most twenty lines. Dispatch, do your own item, collect with `wait_agent`, then run the
+  whole gate on the merged tree yourself — a child's green is not the merged tree's green.
+  Children still cannot fan out (the plugin already denies delegation tools); a slice that
+  needs sub-slices is two waves.
+- **A long run continues in two states, not three.** Same session: the goal keeps running.
+  Resumed session: the goal comes back disarmed, so `update_goal resume` and then read the
+  ledger before touching an item. Unattended: **not part of this protocol** — the loop never
+  schedules its own continuation, because a scheduled prompt arrives as a message from a
+  person who is not watching. The ledger is what survives the session; the clock is theirs.
+- 134 → 136 deterministic checks.
+
 ## 0.29.0 — 2026-11-29
 
 - **"Propose, then act" is now the shared spine of every command that changes files.**
