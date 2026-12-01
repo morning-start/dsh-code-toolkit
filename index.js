@@ -97,13 +97,14 @@ export function apply(ctx, config = {}) {
 
   /** One ledger as a list line: what it is, how far the plan got, whether it closed. */
   const describeLedger = (ledger, t) => {
-    const plan = ledger.plan ?? { total: 0, done: 0, blocked: 0 }
+    const plan = ledger.plan ?? { total: 0, done: 0, blocked: 0, inFlight: 0 }
     const progress = plan.total
       ? t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total))
       : `${ledger.entries.length}${t('caption.steps')}`
+    const flying = plan.inFlight ? t('caption.planInFlight').replace('{count}', String(plan.inFlight)) : ''
     const blocked = plan.blocked ? t('caption.planBlocked').replace('{count}', String(plan.blocked)) : ''
     const name = ledger.title ? `${ledger.slug} — ${ledger.title}` : ledger.slug
-    return `${name} · ${progress}${blocked}${ledger.closed ? t('caption.closed') : ''}`
+    return `${name} · ${progress}${flying}${blocked}${ledger.closed ? t('caption.closed') : ''}`
   }
 
   /** The ledger tail a status answer appends after an injected protocol. */

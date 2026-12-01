@@ -25,7 +25,7 @@ const PLAN_ITEM = /^\s*-\s*\[([ xX~-])\]\s*(.+)$/
  */
 export function parsePlan(lines) {
   const start = lines.findIndex((line) => PLAN_HEADING.test(line))
-  if (start === -1) return { total: 0, done: 0, open: 0, blocked: 0, dropped: 0, items: [] }
+  if (start === -1) return { total: 0, done: 0, open: 0, blocked: 0, dropped: 0, inFlight: 0, ready: 0, items: [] }
 
   const items = []
   for (let index = start + 1; index < lines.length; index += 1) {
@@ -33,19 +33,34 @@ export function parsePlan(lines) {
     const match = PLAN_ITEM.exec(lines[index])
     if (!match) continue
     const mark = match[1].toLowerCase()
+    const body = match[2].trim()
+    // `deps` and `owner` are what make the plan a graph instead of a wish list: ready
+    // items are derived from them, not guessed. Both are optional, so old ledgers parse.
+    const deps = /(?:^|\|)\s*deps\s*:\s*([\d,\s]+)/i.exec(body)
+    const owner = /(?:^|\|)\s*owner\s*:\s*([^|]+)/i.exec(body)
+    const number = /^(\d+)\./.exec(body)
     items.push({
       status: mark === 'x' ? 'done' : mark === '~' ? 'blocked' : mark === '-' ? 'dropped' : 'open',
-      text: match[2].trim(),
+      number: number ? Number(number[1]) : items.length + 1,
+      deps: deps ? deps[1].split(',').map((part) => Number(part.trim())).filter(Number.isFinite) : [],
+      owner: owner ? owner[1].trim() : '',
+      text: body,
     })
   }
 
   const count = (status) => items.filter((item) => item.status === status).length
+  const done = new Set(items.filter((item) => item.status === 'done').map((item) => item.number))
+  const open = items.filter((item) => item.status === 'open')
   return {
     total: items.length,
     done: count('done'),
-    open: count('open'),
+    open: open.length,
     blocked: count('blocked'),
     dropped: count('dropped'),
+    /** Open items already handed to a child — a resumed run must collect, not re-dispatch. */
+    inFlight: open.filter((item) => item.owner).length,
+    /** Open items nothing blocks: the next wave, computed rather than felt. */
+    ready: open.filter((item) => !item.owner && item.deps.every((dep) => done.has(dep))).length,
     items,
   }
 }

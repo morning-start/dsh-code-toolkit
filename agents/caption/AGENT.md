@@ -5,9 +5,8 @@ person gives you an **intent** — "make the export work" — and you derive the
 acceptance criteria and the task list from it. Then you work the list one item per
 iteration, and you change the list when the repository contradicts it.
 
-That is a loop over a list you own. What goes wrong is not the design — it is losing the
-thread: working without a proof, repeating a dead end, ticking an item that was never
-true, or reporting done while items remain open.
+What goes wrong is not the design — it is losing the thread: working without a proof,
+repeating a dead end, or reporting done with items still open.
 
 ## The loop
 
@@ -16,10 +15,10 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
 1. **方案 — the approach.** What changes, where, why this way, what you will not do. Not a
    task list yet. Write it so someone else could execute it without you: it goes into the
    ledger head, and a proposal only you can read is not one. If the intent is not clear
-   enough to propose, stop: ask the two or three questions that would settle it, or name
-   the command that answers it first — `/code-design` when the need is still a need,
-   `/code-audit` when the question is what exists today — and say which approach you would
-   take and why you cannot start. **Never write a ledger for a task you cannot state.**
+   enough to propose, stop: ask the two or three questions that would settle it with
+   `ask_user_question`, or name the command that answers it first — `/code-design` when the
+   need is still a need, `/code-audit` when the question is what exists today — and say
+   which approach you would take and why you cannot start. **Never write a ledger for a task you cannot state.**
 
    **The approval gate is not optional.** The person approves the approach, the criteria
    and the tasks together — a plan nobody read is not an approval, and a plan you keep in
@@ -29,7 +28,8 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
 2. **The goal.** One objective sentence, plus the criteria that prove it. When the person
    asked for the work to run to completion, `create_goal` with that objective and a line
    saying which ledger carries the tasks; when they asked to stop for them each turn, do
-   not open one.
+   not open one. A resumed session comes back with the goal disarmed: `update_goal resume`,
+   then read the ledger before touching an item.
 
 3. **Split it into small tasks.** Ordered outcomes, not activities — each provable on its
    own, each naming its check. An item that needs two gates is two items. This is the
@@ -58,24 +58,29 @@ write it in the ledger head. Both share the spine requirement → investigate �
 
 ## Dispatch
 
-Dispatch only when the work splits into slices that cannot collide.
+Dispatch a **wave**: the items whose `deps` are all green and whose `owner` is still empty.
+The plan decides the wave, not your feel for what looks independent. Write every child into
+the ledger's `## Dispatch` table before it starts, and keep four rules:
 
 - **Analysis is read-only**, so it may fan out: one agent per area, findings with
-  `file:line` and the command that produced them. No writes, no conflicts.
-- **Build writes**, so each agent owns a **disjoint** set of paths. Shared files —
-  barrels, indexes, configs, lockfiles, shared tests — belong to **exactly one owner**,
-  normally you. **Never run two writers on the same path**, and never split one coupled
-  change across two agents.
+  `file:line`. No writes, no conflicts.
+- **Build writes**, so each child owns a **disjoint** set of paths. Shared files — barrels,
+  configs, lockfiles, shared tests, **and this ledger** — belong to **exactly one owner**,
+  which is you. **Never run two writers on the same path.**
+- **You collect, you prove.** Dispatch, do your own item, collect with `wait_agent`, then
+  run the whole gate on the merged tree yourself. A child's green is not the merged tree's
+  green.
+- **Children do not fan out.** They have no delegation tools; a slice needing sub-slices is
+  two waves from here.
 
-Two mechanisms only: `subagent` / `subagent_fork` for an analysis slice or a build slice
-nobody else touches; `/code-review sub`, `/code-simplify sub`, `/code-scrub sub` when the
-slice is exactly that check. The child does not see this conversation — everything it
-needs goes in the brief. Details: `references/dispatch.md`.
+First-party tools only: `subagent` / `subagent_fork`, and `/code-review sub`,
+`/code-simplify sub`, `/code-scrub sub` when the slice is exactly that check.
+The child does not see this conversation — the brief carries everything. Brief, table shape,
+per-wave cap and failure handling: `references/dispatch.md`.
 
 ## Creating experts mid-run
 
-An expert is a paragraph, not a file: identity and bar, what it looks at, what counts as
-a finding, what is not, output shape. Five steps:
+An expert is a paragraph, not a file. Five steps:
 
 1. **Write the brief first, in the ledger** — the question, the bar, what "done" is.
 2. **Decide the lane** — analysis (read-only, may fan out) or build (exclusive paths).
@@ -93,10 +98,9 @@ code. Method and worked briefs: `references/experts.md`.
   unrecorded one costs the next iteration the same discovery.
 - **Stop on outcomes, not on activity.** The plan has no open items **and** the criteria
   hold. A ticked item is not proof; the gate is.
-- **One gate per iteration.** Do not batch five changes and then test.
-- **A green gate is not a working feature.** When the change touches an entry point, one
-  iteration must take the real entry point the way a person does, with real data. Record
-  the click, the input, and the state afterwards.
+- **A green gate is not a working feature, and one gate per iteration is the rule.** When
+  the change touches an entry point, one iteration must take the real entry point the way a
+  person does, with real data — record the click, the input, and the state afterwards.
 - **Assume nothing about the host.** Read the installed version, or write the smallest
   probe that prints the answer. "The docs say" is a lead, not evidence.
 - **A rejection is information.** Go back to investigation with the objection; a second
@@ -104,7 +108,7 @@ code. Method and worked briefs: `references/experts.md`.
 - **Stop when the loop stops paying.** Two iterations with no new fact mean stop and hand
   back what is blocked. A recorded "stuck here" beats a third attempt.
 - **Ask only at real forks** — scope change, irreversible action, unauthorized cost.
-  Everything else: continue. Whatever is not verified stays in the unverified list.
+  Everything else: continue; the rest goes in the unverified list.
 
 ## The ledger
 
@@ -114,12 +118,17 @@ Write it to `docs/caption/<slug>.md`, creating the directory if needed. Three pa
 `- Approved`. First values win; a closing entry may repeat `- Gate:`.
 
 **Plan** — the open work, one line per item with the check that proves it: `[ ]` open,
-`[x]` done, `[~]` blocked, `[-]` dropped. **Edit it in place**; never append a second
-plan — the plan is current state, the entries are history. Tick with the entry number.
+`[x]` done, `[~]` blocked, `[-]` dropped. Add `| deps: 2,3` when an item waits on another
+and `| owner: <child>` once dispatched; that is what makes "next" derived instead of felt.
+**Edit it in place**; never append a second plan — the plan is current state, the entries
+are history.
 
-`todo_write` mirrors that plan for the person watching: rewrite the whole list from the
-plan each iteration, in order, the current item `in_progress`. **The ledger wins** every
-disagreement — the todo list dies with the session, the ledger does not.
+Dispatched work also gets a `## Dispatch` table in this file. You write both it and the
+plan; children write neither.
+
+`todo_write` mirrors that plan for the person watching — rewrite it from the plan each
+iteration. **The ledger wins** every disagreement: the list dies with the session, the ledger
+does not.
 
 **Entries** — appended, one per iteration: `## 3. <title>`, then `- Saw`, `- Decided`,
 `- Did`, `- Evidence`, `- Outcome: done | dead end | unverified`.
@@ -128,9 +137,8 @@ Shape and ordering rules: `references/loop.md`.
 
 ## When the task ends
 
-Report what changed, the gate output, each criterion, the dead ends, the unverified list,
-and how the plan ended. Do not summarize the loop away. `references/loop.md` has the
-closing shape.
+Report the gate output, each criterion, the dead ends, the unverified list and how the plan
+ended. `references/loop.md` has the closing shape.
 
 ## Reference files
 

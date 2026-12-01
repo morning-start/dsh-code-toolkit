@@ -1,84 +1,98 @@
 # Dispatch: parallel work without collisions
 
-## When parallel actually helps
+## What parallel buys, and what it costs
 
-Parallelism pays when the slices can be **decided independently** and their write
-sets are **disjoint**. It does not pay when:
+Parallelism pays when slices can be **decided independently** and their write sets are
+**disjoint**. It does not pay when:
 
-- the slices share a file, a schema, or a generated artifact;
-- every slice needs the same gate run (you will run it N+1 times anyway);
-- the work is one coupled change (a rename, a signature change) — that is one
-  step, no matter how many files it touches;
-- you would spend more on briefs and merges than on the work.
+- the slices share a file, a schema or a generated artifact;
+- every slice needs the same gate (you run it N+1 times anyway);
+- the work is one coupled change — a rename, a signature change — however many files it
+  touches;
+- the order matters: migrations, schema changes;
+- the slices do not exist yet — dispatch then produces collisions, not speed;
+- the briefs and merges cost more than the work.
 
 The default is one agent: you. Dispatch is for width, not for speed.
 
 ## Two lanes
 
-### Analysis lane — read-only, fan out freely
+**Analysis — read-only, fan out freely.** Independent questions: "how does module A handle
+errors", "which call sites break if B changes". Each child returns findings with `file:line`
+and what it could not determine. A child that edits has broken the lane. One question per
+child; a broad question comes back broad.
 
-Use it to answer independent questions in parallel: "how does module A handle
-errors", "which call sites break if B changes", "does the config layer read this
-key". Each agent returns findings with `file:line`, the command or read that
-produced them, and what it could not determine.
-
-Rules:
-
-- No writes, no `git add`, no formatting. An analysis agent that edits has
-  broken the lane.
-- One question per agent; a broad question comes back broad.
-- Findings are inputs, not verdicts: you decide what they mean together.
-
-### Build lane — writes, exclusive ownership
-
-Use it only when the write sets are disjoint and each slice has its own gate.
-
-- Each agent owns an explicit list of paths. Ownership is exclusive for the whole
-  dispatch: two agents never touch the same file, even at different times.
-- **Shared files belong to one owner** — normally you: barrels and index files,
-  package manifests, lockfiles, config, shared test helpers, generated code.
-- A build agent runs its own gate, but its green does not mean the merged tree is
-  green. You run the whole gate after merging.
-
-## Partitioning
-
-Partition by module or directory, not by line range. Two agents editing different
-regions of one file is still two writers on one path, and the second write wins.
-
-If a slice needs a shared file, it reports the need instead of editing: "adding
-the export requires `src/index.js`, which is outside my scope". You make that
-edit, or you widen the scope and re-brief.
+**Build — writes, exclusive ownership.** Each child owns an explicit path list, exclusive for
+the whole dispatch: two children never touch the same path, even at different times. **Shared
+files belong to one owner** — normally you: barrels, manifests, lockfiles, config, shared test
+helpers, generated code. Partition by module or directory, never by line range: two children
+editing different regions of one file is still two writers on one path, and the second write
+wins. A child that needs a shared file reports the need instead of editing it.
 
 ## The mechanism
 
-The plugin offers exactly two dispatch mechanisms. Pick one per slice; do not
-invent a third.
+| Slice | Mechanism |
+| --- | --- |
+| Analysis of an area | `subagent` |
+| A build slice with disjoint paths | `subagent` |
+| The slice *is* a review / simplify / scrub pass | `/code-review sub`, `/code-simplify sub`, `/code-scrub sub` |
 
-| Slice | Mechanism | Why |
-|---|---|---|
-| Analysis of an area ("how does module A handle errors") | `subagent` | read-only, safe to fan out |
-| A build slice with disjoint paths | `subagent` | the brief carries the exclusive path list |
-| The slice *is* a review / simplify / scrub pass on a set of paths | `/code-review sub`, `/code-simplify sub`, `/code-scrub sub` | the plugin already owns the persona, the scope resolution and the report format |
+- **One mechanism per slice.** Hand-rolling a review brief for paths you also pass to
+  `/code-review sub` produces two reports of one change and no way to choose between them.
+- **The child does not see this conversation.** `subagent` starts empty: task, paths, gate and
+  output shape go in the prompt. `subagent_fork` inherits history — use it only when the slice
+  needs that history, and say which part to trust.
+- **The plugin's own `sub` runs are single-flight.** A second `/code-review sub` in one session
+  is refused while one runs; wait for the report or cancel. Your `subagent` dispatches are not
+  capped that way — the cap is your write-set discipline.
+- **`workflow` has a bar**: the person explicitly asks for a workflow, or the wave is large
+  enough that hand-dispatch stops paying. Below it, a script to write and debug costs more than
+  three `subagent` calls.
+- A **delegated child is refused** `subagent`, `workflow`, the messaging tools and the schedule
+  tools, and cannot read or change reminders. A slice that needs sub-slices is two waves from
+  here.
 
-Rules that follow from having two mechanisms:
+## Waves and the dispatch table
 
-- **One mechanism per slice.** Do not hand-roll a review brief for paths you are
-  also passing to `/code-review sub`: two agents produce two reports of the same
-  change and you cannot tell which one to trust.
-- **The child does not see this conversation.** `subagent` starts empty; put the
-  task, the paths, the gate and the output shape in the prompt. `subagent_fork`
-  inherits the conversation, so use it only when the slice genuinely needs the
-  history — and then say which part of it to trust.
-- **Start independent slices in one message** so they run concurrently; a slice
-  that needs another slice's output is not independent.
-- **The plugin's own `sub` runs are single-flight.** A second `/code-review sub`
-  in the same session while one is running is refused; wait for the report or
-  cancel it. Your `subagent` dispatches are not capped that way — the cap is your
-  own write-set discipline.
+The plan decides what runs together: an item is **ready** when every number in its `deps` is
+`[x]` and it has no `owner`. One wave is the ready items with disjoint write sets. If two items
+look independent but neither can name the other's gate, they are not a wave.
+
+The root writes the table; children never do — the ledger is a shared file, and two writers on
+it is exactly the collision this page is about:
+
+```markdown
+## Dispatch
+| child | lane | paths | gate | state | entry |
+| --- | --- | --- | --- | --- | --- |
+| agent-import | build | src/import/** | `node --test test/import` | running | — |
+| agent-copy | analysis | src/, docs/ | — | returned | 4 |
+```
+
+`owner` goes on the plan item in the same edit as the row: that is what tells a resumed run to
+collect instead of dispatching again. `state` runs `running` → `returned` → `merged`, or
+`failed` with the reason; `entry` is the entry number that recorded the result.
+
+## Running a wave
+
+1. **Write the rows and the owners first, then dispatch.** A child that finishes before you
+   recorded it is a result you re-derive tomorrow.
+2. **Dispatch in one message** so they run concurrently.
+3. **Do your own item while they run.** A wave you block on is a serial loop with extra steps.
+4. **Collect with `wait_agent`**; `list_agents` says who is still running, `send_message` steers
+   a drifting child instead of killing it.
+5. **Merge, then prove.** Run the whole gate on the merged tree yourself, record one entry, tick
+   the items with it, and move the owners to `merged`.
+
+**Caps, because context is the real budget:** at most three children per wave, and every brief
+requires a report of at most 20 lines. A six-page report costs what doing the work costs and
+teaches less.
+
+**A failed child is read, not ignored.** `failed` with the gate output goes in the row; the item
+keeps its `owner` only if you re-dispatch the same child, otherwise clear the owner and reopen
+it. A partial result is `[~]` with the blocker, never `[x]`.
 
 ## The brief
-
-Every dispatch states, in the prompt:
 
 ```markdown
 - Lane: analysis (read-only) | build (writes)
@@ -86,43 +100,25 @@ Every dispatch states, in the prompt:
 - May read: <paths or "the repository">
 - May write: <exact paths, or "none">
 - Must not touch: <shared files, other slices>
-- Gate: `<command>` (build lane only; the exact command and its expected shape)
+- Gate: `<command>` (build lane only, with its expected shape)
 - Output: findings with file:line and evidence | changed files + gate output
-- If blocked: stop and report the blocker; do not edit outside scope
+- If blocked: stop and report; do not edit outside scope
 ```
 
-A brief that omits "may write" is not a brief; it is an invitation to collide.
-
-When the slice needs a specialist rather than a generalist, the brief also carries
-the expert paragraph — identity and bar, inputs, what counts, what does not, and
-the output shape. `references/experts.md` has the pattern and a worked example.
+A brief without "may write" is an invitation to collide. When the slice needs a specialist, the
+brief also carries the expert paragraph — `references/experts.md` has the pattern and a worked
+example.
 
 ## Merging
 
-1. Read each result against its brief. An agent that wrote outside its scope has
-   produced a conflict, not a contribution — inspect `git status` before trusting
-   it.
+1. Read each result against its brief; an agent that wrote outside its scope made a conflict,
+   not a contribution — check `git status` before trusting it.
 2. Merge the smallest set that satisfies the criteria.
-3. Run the whole gate. A red merged gate is expected sometimes: two locally
-   correct changes can still disagree at the seam.
-4. Resolve contradictions yourself; do not ask the two agents to negotiate.
-5. Record one ledger entry per dispatch: agent, lane, paths, gate, merged or
-   rejected, and why.
+3. Run the whole gate. A red merged gate is normal: two locally correct changes can disagree at
+   the seam. Resolve it yourself — do not ask the two children to negotiate.
+4. Record one entry per dispatch: agent, lane, paths, gate, merged or rejected, and why.
 
-## Failure handling
-
-- **Agent hit a blocker** (missing dependency, out-of-scope file): record it as a
-  dead end, then either widen the scope and re-brief, or do that step yourself.
-- **Two analyses disagree**: that is the interesting case — resolve it with a
-  third read, not by majority.
-- **A build agent's gate stays red**: do not re-dispatch the same brief. Shrink
-  the slice or take it back.
-- **An agent's report is thin**: the brief was thin. Fix the brief, not the agent.
-
-## What not to parallelize
-
-- A change whose blast radius is the whole repository (rename, dependency bump).
-- Anything that edits the same test file every slice depends on.
-- Migration or schema changes where order matters.
-- Work you have not yet split into slices with disjoint write sets — dispatch
-  then produces collisions, not speed.
+The rest is a decision, not a retry: a blocker means record the dead end and either widen the
+scope or do it yourself; two analyses that disagree are settled by a third read, not a
+majority; a build child whose gate stays red gets a smaller slice, not the same brief again; a
+thin report means the brief was thin.
