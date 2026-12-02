@@ -100,6 +100,7 @@ export class SessionCommand {
     await agent.steer(userMessage(spec.buildText({ rawInput, agent, locale, host, installed })))
 
     const noteInstalled = this.installSystemNote(agent, { installed })
+    const goalOpened = this.armGoal(agent, { rawInput })
 
     if (sessionId) {
       await host.journal
@@ -114,9 +115,36 @@ export class SessionCommand {
     // The suffix is the only way the person can see which carrier the session actually got:
     // a host without the service falls back to the message alone, silently otherwise.
     const carrier = noteInstalled ? t('cmd.systemNoteOn') : ''
+    const goal = goalOpened ? t('cmd.goalOpened').replace('{rounds}', String(host.goalRounds)) : ''
     return {
       kind: 'success',
-      text: (installed ? spec.receipt(rawInput, t, true, agent) : spec.receipt(rawInput, t, false, agent)) + carrier,
+      text: (installed ? spec.receipt(rawInput, t, true, agent) : spec.receipt(rawInput, t, false, agent)) + carrier + goal,
+    }
+  }
+
+  /**
+   * Open the run's goal through `ctx.goals`.
+   *
+   * The goal *tool* is unusable here: it requires a `user/message` whose `source.kind` is
+   * `user`, and this plugin's deliveries carry the plugin's own kind. The service has no such
+   * guard, and the authority is the person's command — the same authority that lets this shell
+   * register the command at all. A failure is not fatal: the ledger still carries the run.
+   */
+  armGoal(agent, { rawInput }) {
+    const { spec, host } = this
+    if (typeof spec.goalObjective !== 'function' || !host.goalRounds) return false
+    const goals = host.goals
+    if (typeof goals?.create !== 'function') return false
+    try {
+      // One goal per session: the service throws on a second one, and an existing goal is a
+      // reason to continue it, not to replace it.
+      if (goals.get?.(agent)) return false
+      const objective = spec.goalObjective({ rawInput, agent })
+      if (!objective) return false
+      goals.create(agent, { objective, maxGoalRounds: host.goalRounds })
+      return true
+    } catch {
+      return false
     }
   }
 

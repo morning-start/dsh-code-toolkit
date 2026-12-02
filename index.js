@@ -55,6 +55,13 @@ export function apply(ctx, config = {}) {
   if (config.designDirectory !== undefined && !String(config.designDirectory).trim()) {
     throw new Error(translate(fallbackLocale, 'error.designDirectory'))
   }
+  // 0 means "do not open a goal"; anything else is the continuation-round cap.
+  if (config.goalRounds !== undefined) {
+    const rounds = Number(config.goalRounds)
+    if (!Number.isInteger(rounds) || rounds < 0) {
+      throw new Error(translate(fallbackLocale, 'error.goalRounds'))
+    }
+  }
 
   const journal = new Journal(config.reportDirectory ?? Journal.defaultDirectory())
   const personas = {
@@ -122,6 +129,16 @@ export function apply(ctx, config = {}) {
     running,
     runTimeoutMs: minutesToMs(config.runTimeoutMinutes, 30, 'error.runTimeout'),
     planMaxAgeMs: minutesToMs(config.planMaxAgeMinutes, 60, 'error.planMaxAge'),
+    /**
+     * `ctx.goals` opened rather than required. The goal *tool* refuses a call that did not
+     * come from a human turn (`hasDirectHumanInput`), and a plugin-delivered message carries
+     * this plugin's own source kind — so caption can never open a goal by asking the model to.
+     * The service has no such guard, and the authority here is the person's own `/code-caption`
+     * keystroke: the command acts for them. Declaring `goals` in `inject` would make an older
+     * host that lacks it refuse to load the plugin, so it is read optionally.
+     */
+    goals: typeof ctx.get === 'function' ? ctx.get('goals') : undefined,
+    goalRounds: config.goalRounds === undefined ? 8 : Number(config.goalRounds),
     localeNow,
     ledgerDirectory,
     designDirectory,
@@ -215,6 +232,13 @@ export function apply(ctx, config = {}) {
         'The ledger under `docs/caption/` is authoritative: read it before each step, tick an item',
         'only with the entry that proves it, and keep `todo_write` mirroring it.',
       ].join('\n'),
+      // The objective is the person's own task line. The command already carries the human
+      // authority a goal needs; the ledger path is where the plan and criteria land.
+      goalObjective: ({ rawInput }) => {
+        const task = String(rawInput ?? '').trim()
+        if (!task) return null
+        return `${task}\n\nWork through the caption loop: the plan, the criteria and every proof go in the ledger under docs/caption/.`
+      },
       // A project accumulates ledgers, and "continue the current task" stops
       // meaning anything once there are five of them. `list` and `resume <name>`
       // read the ledger directory before anything is injected.

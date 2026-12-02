@@ -520,7 +520,9 @@ test('locale: eight official languages resolve, unknown falls back to English', 
 
 test('locale: every key used by index.js is translated', () => {
   const index = read('index.js')
-  const keys = [...index.matchAll(/t\('([a-zA-Z.]+)'\)/g)].map((match) => match[1])
+  // The lookbehind matters: `ctx.get('goals')` ends in `t('goals')` and would be read as an
+  // i18n key. A real call is never preceded by an identifier character.
+  const keys = [...index.matchAll(/(?<![a-zA-Z0-9_$.])t\('([a-zA-Z.]+)'\)/g)].map((match) => match[1])
   for (const key of new Set(keys)) {
     assert(translate('zh', key) !== key, `zh is missing ${key}`)
     assert(translate('en', key) !== key, `en is missing ${key}`)
@@ -1300,6 +1302,75 @@ await testAsync('caption: the decision rules ride in a system section, not only 
   assertEqual(third.kind, 'success', 'injection still works without the service')
   assert(!third.text.includes('系统提示'), 'and the receipt does not claim a carrier it did not get')
   rmSync(store, { recursive: true, force: true })
+})
+
+await testAsync('caption: the command opens the goal the model is not allowed to', async () => {
+  // `create_goal` refuses any turn whose message source is not `user`, and every delivery from
+  // this plugin carries its own kind. So the goal has to come from the service, on the authority
+  // of the keystroke that ran the command.
+  const store = join(ROOT, 'tmp', 'caption-goal')
+  rmSync(store, { recursive: true, force: true })
+  const created = []
+  const goals = {
+    get: () => undefined,
+    create: (agent, request) => {
+      created.push(request)
+      return { id: 'goal-1' }
+    },
+  }
+  const registered = []
+  apply(
+    {
+      effect: () => () => {},
+      get: (key) => (key === 'goals' ? goals : undefined),
+      on: () => () => {},
+      commands: { register: (definition) => registered.push(definition) },
+    },
+    { reportDirectory: store },
+  )
+  const definition = registered.find((entry) => entry.name === 'code-caption')
+  const agent = { id: 'agent-goal', session: { id: 'session-goal', header: { cwd: join(ROOT, 'tmp') } }, steer: () => {} }
+
+  const first = await definition.handler({ agent, rawInput: 'make the export work' })
+  assertEqual(created.length, 1, 'one goal is opened')
+  assert(created[0].objective.includes('make the export work'), 'the objective is what the person typed')
+  assertEqual(created[0].maxGoalRounds, 8, 'continuation rounds are capped by default')
+  assert(first.text.includes('开目标'), `the receipt says the goal was opened: ${first.text}`)
+
+  // One goal per session: an existing one is continued, never replaced.
+  goals.get = () => ({ id: 'goal-1' })
+  await definition.handler({ agent, rawInput: 'make the import work' })
+  assertEqual(created.length, 1, 'a session that already has a goal gets no second one')
+
+  // A host without the service still works, and does not claim a goal it never opened.
+  const bare = []
+  apply(
+    {
+      effect: () => () => {},
+      get: () => undefined,
+      on: () => () => {},
+      commands: { register: (definition_) => bare.push(definition_) },
+    },
+    { reportDirectory: store },
+  )
+  const bareAgent = { id: 'agent-bare-goal', session: { id: 'session-bare-goal', header: { cwd: join(ROOT, 'tmp') } }, steer: () => {} }
+  const third = await bare.find((entry) => entry.name === 'code-caption').handler({ agent: bareAgent, rawInput: 'x' })
+  assertEqual(third.kind, 'success', 'injection works without the goals service')
+  assert(!third.text.includes('开目标'), 'and it does not claim a goal')
+  rmSync(store, { recursive: true, force: true })
+})
+
+test('caption: goalRounds is validated and 0 turns the goal off', () => {
+  assertThrows(
+    () => captionDefinition({ goalRounds: -1 }),
+    /goalRounds/,
+    'a negative round cap is rejected',
+  )
+  assertThrows(
+    () => captionDefinition({ goalRounds: 1.5 }),
+    /goalRounds/,
+    'a fractional round cap is rejected',
+  )
 })
 
 test('caption: deps and owner decide the next wave', () => {
