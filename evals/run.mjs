@@ -23,6 +23,7 @@ import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
 import { resolveDesignInput, tierBrief } from '../src/design.js'
 import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
+import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
@@ -61,6 +62,11 @@ function assert(condition, message) {
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
+}
+
+/** Structural equality for argv and other small arrays. */
+function assertDeepEqual(actual, expected, label) {
+  assertEqual(JSON.stringify(actual), JSON.stringify(expected), label)
 }
 
 function assertThrows(fn, pattern, label) {
@@ -1444,6 +1450,87 @@ test('caption: the dispatch table is read back as data', () => {
   assertEqual(rows[0].state, 'merged', 'the state is read')
   assertEqual(rows[1].gate, '`npm run test:omega`', 'the gate is read')
   assertEqual(parseDispatch(['# x']).length, 0, 'a ledger without a table has no rows')
+
+  // People write these tables their way: four columns, Chinese headers, no lane. The columns are
+  // matched by name, so a narrower table still yields what it says.
+  const narrow = [
+    '## Dispatch',
+    '| 子 agent | 范围 | 门禁 | 状态 |',
+    '| --- | --- | --- | --- |',
+    '| probe-run | 只读：执行 `npm test` | 自己跑通一次 | 已结束 |',
+  ]
+  const read = parseDispatch(narrow)
+  assertEqual(read.length, 1, 'a narrower table still has one row')
+  assertEqual(read[0].child, 'probe-run', 'the header decides which cell is the child')
+  assertEqual(read[0].paths, '只读：执行 `npm test`', 'the scope column lands in paths')
+  assertEqual(read[0].gate, '自己跑通一次', 'the gate column lands in gate')
+  assertEqual(read[0].state, '已结束', 'the state column is kept even when it is prose')
+})
+
+test('caption: the gate is a service — command, argv, record, summary', () => {
+  // The ledger names one command; the plugin splits it, runs it, and writes back what it saw.
+  assertEqual(gateCommandOf({ gate: '`npm test`' }), 'npm test', 'backticks are not part of the command')
+  assertEqual(gateCommandOf({ gate: '' }), '', 'no gate line is no command')
+  // Real ledgers carry prose around the command; the command is the first backticked token.
+  assertEqual(
+    gateCommandOf({ gate: '`npm test`（= `node --test`），以及 README 断言逐条对照源码。' }),
+    'npm test',
+    'the first backticked token wins over the sentence around it',
+  )
+  assertEqual(gateCommandOf({ gate: 'npm test，外加 README 核对' }), 'npm test', 'an unquoted gate stops at the separator')
+  assertDeepEqual(splitCommand('npm run test:alpha'), ['npm', 'run', 'test:alpha'], 'plain split')
+  assertDeepEqual(
+    splitCommand('node --test "packages/a/test/*.test.js"'),
+    ['node', '--test', 'packages/a/test/*.test.js'],
+    'quotes keep a glob together',
+  )
+  assertDeepEqual(splitCommand("  echo   'a  b'  "), ['echo', 'a  b'], 'collapsed spaces, quoted inner spaces')
+
+  const output = ['ℹ tests 10', 'ℹ pass 10', 'ℹ fail 0'].join('\n')
+  assertEqual(summarizeGate(output), '10 tests · 10 pass · 0 fail', 'node counts are read out')
+  assertEqual(summarizeGate('boom: nothing ran'), 'boom: nothing ran', 'anything else falls back to the last line')
+
+  const ledger = ['# Caption: x', '', '- Gate: `npm test`', '', '## Plan', '- [ ] 0. a'].join('\n')
+  const recorded = appendGateRun(ledger, {
+    at: '2026-12-02T04:00:00.000Z',
+    command: 'npm test',
+    exitCode: 0,
+    summary: '10 tests · 10 pass · 0 fail',
+  })
+  assert(recorded.includes('## Gate runs'), 'the section is created once')
+  const runs = parseGateRuns(recorded)
+  assertEqual(runs.length, 1, 'one run is recorded')
+  assertEqual(runs[0].exitCode, 0, 'the exit code is stored')
+  assertEqual(runs[0].command, 'npm test', 'the command is stored')
+  assertEqual(runs[0].summary, '10 tests · 10 pass · 0 fail', 'the summary is stored')
+
+  const twice = appendGateRun(recorded, { at: '2026-12-02T05:00:00.000Z', command: 'npm test', exitCode: 1, summary: '1 fail' })
+  assertEqual(parseGateRuns(twice).length, 2, 'a second run appends instead of replacing')
+  assertEqual(parseGateRuns(twice).at(-1).exitCode, 1, 'and the newest is last')
+})
+
+test('caption: `/code-caption gate` refuses before it runs anything', async () => {
+  const store = join(ROOT, 'tmp', 'caption-gate-cmd')
+  rmSync(store, { recursive: true, force: true })
+  const definition = captionDefinition({ reportDirectory: store, ledgerDirectory: join(store, 'ledgers') })
+  const agent = {
+    id: 'agent-gate',
+    session: { id: 'session-gate', header: { cwd: store } },
+    steer: () => {},
+    followup: () => {},
+  }
+
+  // No ledger directory yet: the command has to say so rather than invent a gate.
+  const none = await definition.handler({ agent, rawInput: 'gate' })
+  assertEqual(none.kind, 'error', 'no ledger is an error, not a silent success')
+
+  // A ledger without a `- Gate:` line has nothing to run.
+  mkdirSync(join(store, 'ledgers'), { recursive: true })
+  writeFileSync(join(store, 'ledgers', 'x.md'), '# Caption: x\n\n## Plan\n- [ ] 0. a\n', 'utf8')
+  const noGate = await definition.handler({ agent, rawInput: 'gate' })
+  assertEqual(noGate.kind, 'error', 'a ledger with no gate line is refused')
+  assert(noGate.text.includes('Gate'), `the reason names the missing line: ${noGate.text}`)
+  rmSync(store, { recursive: true, force: true })
 })
 
 test('merge: deps and owner decide the next wave', () => {

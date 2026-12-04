@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,6 +10,8 @@ import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/design.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
+import { appendGateRun, gateCommandOf, parseGateRuns, runGate, summarizeGate } from './src/gate.js'
+import { failureMessage, reportMessage } from './src/delivery.js'
 import { runIsolatedAgent } from './src/runtime.js'
 import { SessionCommand } from './src/command.js'
 
@@ -113,22 +115,36 @@ export function apply(ctx, config = {}) {
     const plan = ledger.plan ?? { total: 0, done: 0, open: 0, blocked: 0, ready: 0, inFlight: 0 }
     const dispatch = ledger.dispatch ?? []
     const name = ledger.title ? `${ledger.slug} — ${ledger.title}` : ledger.slug
+    // Older keys carry their own leading separator from the days this was string-concatenated.
+    const part = (text) => String(text).replace(/^\s*·\s*/, '')
     const parts = [t(`caption.phase.${runPhase(ledger)}`)]
     if (plan.total) {
-      parts.push(t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total)))
+      parts.push(part(t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total))))
     } else {
       parts.push(`${ledger.entries.length}${t('caption.steps')}`)
     }
-    if (plan.inFlight) parts.push(t('caption.planInFlight').replace('{count}', String(plan.inFlight)))
-    if (plan.ready) parts.push(t('caption.planReady').replace('{count}', String(plan.ready)))
-    if (plan.blocked) parts.push(t('caption.planBlocked').replace('{count}', String(plan.blocked)))
+    if (plan.inFlight) parts.push(part(t('caption.planInFlight').replace('{count}', String(plan.inFlight))))
+    if (plan.ready) parts.push(part(t('caption.planReady').replace('{count}', String(plan.ready))))
+    if (plan.blocked) parts.push(part(t('caption.planBlocked').replace('{count}', String(plan.blocked))))
     if (dispatch.length) {
+      // Only say "merged" when a row actually uses the vocabulary this plugin writes; a table in
+      // someone else's words still gets counted, just not graded.
       const merged = dispatch.filter((row) => row.state === 'merged').length
-      parts.push(t('caption.dispatchCount')
+      const known = dispatch.some((row) => ['queued', 'running', 'merged', 'rejected', 'failed'].includes(row.state))
+      parts.push(part(t(known ? 'caption.dispatchCount' : 'caption.dispatchCountPlain')
         .replace('{count}', String(dispatch.length))
-        .replace('{merged}', String(merged)))
+        .replace('{merged}', String(merged))))
     }
     if (ledger.gate) parts.push(t('caption.gateLine').replace('{gate}', ledger.gate))
+    // The service's own record outranks the contract line: this is the last exit code the plugin
+    // saw, not the command someone meant to run.
+    const lastRun = parseGateRuns(ledger.text ?? '').at(-1)
+    if (lastRun) {
+      parts.push(t('caption.gateLast')
+        .replace('{code}', lastRun.exitCode === null ? '?' : String(lastRun.exitCode))
+        .replace('{at}', lastRun.at)
+        .replace('{summary}', lastRun.summary ? ` · ${lastRun.summary}` : ''))
+    }
     return `${name} · ${parts.join(' · ')}${ledger.closed ? t('caption.closed') : ''}`
   }
 
@@ -138,6 +154,65 @@ export function apply(ctx, config = {}) {
     if (!ledgers.length) return `\n\n${t('status.noLedgers')}`
     const latest = ledgers[0]
     return `\n\n${t('status.ledgers').replace('{count}', String(ledgers.length))}\n${describeLedger(latest, t)}`
+  }
+
+  /**
+   * `/code-caption gate` — the plugin runs the command the ledger names and writes back what came
+   * back. This is the one step a run used to owe the model's memory: with the verdict computed
+   * here, "unverified" stops being something a run can accidentally claim.
+   */
+  const runCaptionGate = ({ agent, t, host: h, name }) => {
+    const cwd = agent?.session?.header?.cwd
+    const ledgers = listLedgers(h.ledgerDirectory(cwd))
+    const ledger = resolveLedger(name || ledgers[0]?.slug, ledgers).ledger
+    const command = gateCommandOf(ledger)
+    const key = sessionKey(agent)
+    if (!key) return { kind: 'error', text: t('error.noIdentity') }
+    const busy = h.running.get(key)
+    if (busy && Date.now() - busy.startedAt < h.runTimeoutMs) return { kind: 'error', text: t('error.busy') }
+    if (typeof h.subprocess?.spawn !== 'function') {
+      return { kind: 'error', text: t('caption.gateNoService').replace('{command}', command) }
+    }
+
+    const controller = new AbortController()
+    const startedAt = Date.now()
+    h.running.set(key, { controller, label: t('caption.gateRunning'), startedAt })
+    const locale = h.localeNow()
+    const language = outputLanguage(locale)
+    const chinese = String(locale).startsWith('zh')
+
+    void (async () => {
+      const at = new Date().toISOString()
+      let result
+      try {
+        result = await runGate({ subprocess: h.subprocess, cwd, command, signal: controller.signal })
+      } catch (error) {
+        result = { ran: false, reason: String(error?.message ?? error), exitCode: null, output: '' }
+      }
+      // The record is written before the message goes out: a person who reads the report and then
+      // runs status must see the same verdict twice.
+      if (result.ran) {
+        try {
+          const text = appendGateRun(readFileSync(ledger.path, 'utf8'), {
+            at, command, exitCode: result.exitCode, summary: summarizeGate(result.output),
+          })
+          writeFileSync(ledger.path, text, 'utf8')
+        } catch {
+          /* the ledger moved or is read-only; the answer still goes out below */
+        }
+      }
+      const verdict = result.ran
+        ? t('caption.gateVerdict').replace('{command}', command).replace('{code}', String(result.exitCode))
+        : t('caption.gateFailed').replace('{command}', command).replace('{reason}', result.reason)
+      const body = [verdict, '', '```', String(result.output ?? '').slice(-4000), '```'].join('\n')
+      h.deliver(agent, reportMessage(body, language, chinese))
+      await h.journal
+        .write(key, { state: 'done', command: 'caption', scope: `gate ${command}`, at, result: verdict })
+        .catch(() => undefined)
+      h.running.delete(key)
+    })()
+
+    return { kind: 'success', text: t('caption.gateStarted').replace('{command}', command) }
   }
 
   /** Everything a command needs from the plugin, in one place. */
@@ -156,6 +231,11 @@ export function apply(ctx, config = {}) {
      * host that lacks it refuse to load the plugin, so it is read optionally.
      */
     goals: typeof ctx.get === 'function' ? ctx.get('goals') : undefined,
+    /**
+     * `ctx.subprocess` runs the gate. Read optionally like `goals`: a host without it still
+     * loads the plugin, and `/code-caption gate` then says it cannot run rather than pretending.
+     */
+    subprocess: typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined,
     goalRounds: config.goalRounds === undefined ? 8 : Number(config.goalRounds),
     localeNow,
     ledgerDirectory,
@@ -278,7 +358,8 @@ export function apply(ctx, config = {}) {
         '- **The collect.** Whatever you dispatch, collect in the same run with `wait_agent` before',
         '  you report. Ending while a child still works is reporting evidence you never received.',
         '- **The close.** End with `update_goal complete` once the criteria hold. A goal left open',
-        '  keeps resuming the session; if a criterion truly cannot be proven, say so and complete',
+        '  keeps resuming the session, so close it — if a criterion cannot be proven, name it in the',
+        '  ledger instead of leaving the goal hanging.',
         '',
         'The ledger under `docs/caption/` is authoritative: read it before each step, tick an item',
         'only with the entry that proves it, and keep `todo_write` mirroring it.',
@@ -295,31 +376,44 @@ export function apply(ctx, config = {}) {
       // read the ledger directory before anything is injected.
       validate: (rawInput, t, { agent, host }) => {
         const { mode, name } = splitCaptionInput(rawInput)
-        if (mode !== 'resume') return null
+        if (mode !== 'resume' && mode !== 'gate') return null
         const ledgers = listLedgers(host.ledgerDirectory(agent?.session?.header?.cwd))
         if (!ledgers.length) return t('caption.noLedgers')
-        const resolved = resolveLedger(name, ledgers)
-        if (resolved.ledger) return null
+        const resolved = resolveLedger(name || (mode === 'gate' ? ledgers[0]?.slug : ''), ledgers)
+        if (resolved.ledger) {
+          // The gate is a command the ledger names; without that line there is nothing to run.
+          if (mode === 'gate' && !gateCommandOf(resolved.ledger)) return t('caption.gateNoCommand')
+          return null
+        }
         const names = resolved.matches ?? ledgers
         const head = resolved.error === 'ambiguous'
           ? t('caption.ambiguousLedger').replace('{name}', name || '—')
           : t('caption.unknownLedger').replace('{name}', name || '—')
         return `${head}\n${names.map((ledger) => `- ${ledger.slug}`).join('\n')}`
       },
+      /**
+       * `gate` is the one sub-command that does work: the plugin runs the ledger's `- Gate:` line
+       * through `ctx.subprocess`, writes the exit code back, and delivers the output. It has to
+       * settle immediately, so the run goes to the same single-flight slot the isolated runs use.
+       */
       early: (rawInput, t, { agent, host }) => {
-        if (splitCaptionInput(rawInput).mode !== 'list') return null
-        const directory = host.ledgerDirectory(agent?.session?.header?.cwd)
-        const ledgers = listLedgers(directory)
-        if (!ledgers.length) return { kind: 'success', text: t('caption.listEmpty').replace('{dir}', directory) }
-        return {
-          kind: 'success',
-          text: [
-            t('caption.listHead').replace('{dir}', directory),
-            ...ledgers.map((ledger, index) => `${index + 1}. ${describeLedger(ledger, t)}`),
-            '',
-            t('caption.listHint'),
-          ].join('\n'),
+        const { mode, name } = splitCaptionInput(rawInput)
+        if (mode === 'list') {
+          const directory = host.ledgerDirectory(agent?.session?.header?.cwd)
+          const ledgers = listLedgers(directory)
+          if (!ledgers.length) return { kind: 'success', text: t('caption.listEmpty').replace('{dir}', directory) }
+          return {
+            kind: 'success',
+            text: [
+              t('caption.listHead').replace('{dir}', directory),
+              ...ledgers.map((ledger, index) => `${index + 1}. ${describeLedger(ledger, t)}`),
+              '',
+              t('caption.listHint'),
+            ].join('\n'),
+          }
         }
+        if (mode !== 'gate') return null
+        return runCaptionGate({ agent, t, host, name })
       },
       buildText: ({ rawInput, agent, locale, host, installed }) => {
         const cwd = agent.session?.header?.cwd
@@ -403,7 +497,13 @@ export function apply(ctx, config = {}) {
         if (entry) return { kind: 'success', text: `${t('status.running')}${entry.label}` }
 
         const record = key ? await h.journal.read(key).catch(() => undefined) : undefined
-        if (!record) return { kind: 'success', text: t('status.none') }
+        if (!record) {
+          // The artifact outlives the session: a ledger in this project is a run this project
+          // had, even when this session's journal never saw it start.
+          const ledgers = listLedgers(h.ledgerDirectory(agent?.session?.header?.cwd))
+          if (ledgers.length) return { kind: 'success', text: `${t('status.ledgersOnly')}${ledgerSummary(agent, h, t)}` }
+          return { kind: 'success', text: t('status.none') }
+        }
 
         // An injected protocol leaves no run behind: its record has no scope and
         // no mode, and printing those fields raw produced "最近一次：undefined ·

@@ -39,14 +39,14 @@
 - 计划图：`deps` / `owner` → `ready` / `inFlight` 由 `parsePlan` 算，不靠模型感觉；
 - **开 goal**：`ctx.goals.create`（工具层有守卫，服务层没有；授权来自人敲的命令）；
 - 决策规则的载体：`systemPrompt.section`，不随压缩丢失；
-- **阶段派生**：`runPhase` 从台账算 `plan / executing / verifying / done`，`parseDispatch` 把派工表读成数据。
+- **阶段派生**：`runPhase` 从台账算 `plan / executing / verifying / done`，`parseDispatch` 把派工表读成数据（按**列名**读，表格写几列、用什么语言都行）；
+- **门禁执行**：`/code-caption gate` 用 `ctx.subprocess` 跑台账 `- Gate:` 那一行，把 exit code 与摘要写进台账的 `## Gate runs`，再把输出作为消息发回。红绿由插件自己看到，不再靠模型转述。
 
 仍是提示词（差距，按优先级）：
 
 1. **派工**：谁派、派几片，模型自由裁量。实测一次真跑：它派了一个孩子，但没 `wait_agent`，把绿门禁报成"未验证"。服务化方向：模型只输出切片（JSON），插件负责派、收、写台账。阻塞点是「只注册 command」的硬约束——需要一次明确决定。
 2. **收工**：`update_goal complete` 靠模型记得。可服务化：插件在读到台账 `## Close` 时收口（需要轮询或事件，而非提示）。
-3. **门禁执行**：现在由模型或子代理跑。`ctx.subprocess.spawn` 可用，可让插件按台账 `- Gate:` 那一行自己跑，并把它写进状态。
-4. **todo 同步**：`todo_write` 靠模型。价值有限，最后做。
+3. **todo 同步**：`todo_write` 靠模型。价值有限，最后做。
 
 ## 为什么这样分
 

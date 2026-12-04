@@ -73,20 +73,61 @@ export function parsePlan(lines) {
 export function parseDispatch(lines) {
   const start = lines.findIndex((line) => /^##\s*Dispatch\b/i.test(line))
   if (start === -1) return []
+  const FIELD_ALIASES = {
+    child: ['child', '子agent', 'agent', '执行者'],
+    lane: ['lane', '线', '通道', 'lane'],
+    paths: ['paths', 'path', '路径', '范围', 'scope'],
+    gate: ['gate', '门禁', '验证'],
+    state: ['state', '状态', '结果'],
+    entry: ['entry', '条目', '记录'],
+  }
+  const FIELDS = ['child', 'lane', 'paths', 'gate', 'state', 'entry']
+
+  /** Match headers by name first, then give the leftover columns to the leftover fields in order. */
+  function mapColumns(columns) {
+    const used = new Set()
+    const map = {}
+    for (const field of FIELDS) {
+      const index = columns.findIndex((column, at) => !used.has(at) && FIELD_ALIASES[field].includes(column))
+      if (index !== -1) {
+        map[field] = index
+        used.add(index)
+      }
+    }
+    const free = columns.map((_, at) => at).filter((at) => !used.has(at))
+    for (const field of FIELDS) {
+      if (map[field] !== undefined) continue
+      const next = free.shift()
+      if (next === undefined) break
+      map[field] = next
+    }
+    return map
+  }
+
   const rows = []
+  let map = null
+  const normalize = (name) => String(name ?? '').toLowerCase().replace(/[`\s]/g, '')
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line)) break
     if (!line.trim().startsWith('|')) continue
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
-    // Header and separator rows carry no child name worth reporting.
-    if (!cells.length || /^child$/i.test(cells[0]) || /^-+$/.test(cells[0].replace(/:/g, ''))) continue
+    if (!cells.length) continue
+    // A separator row is the only one made entirely of dashes and colons.
+    if (cells.every((cell) => /^:?-+:?$/.test(cell))) continue
+    if (!map) {
+      // The header is read, not assumed: people write these tables in Chinese, in English, and in
+      // fewer columns than the template has.
+      map = mapColumns(cells.map(normalize))
+      continue
+    }
+    const cell = (field) => (map[field] === undefined ? '' : (cells[map[field]] ?? ''))
     rows.push({
-      child: cells[0] ?? '',
-      lane: cells[1] ?? '',
-      paths: cells[2] ?? '',
-      gate: cells[3] ?? '',
-      state: (cells[4] ?? '').toLowerCase(),
-      entry: cells[5] ?? '',
+      child: cell('child'),
+      lane: cell('lane'),
+      paths: cell('paths'),
+      gate: cell('gate'),
+      state: cell('state').toLowerCase(),
+      entry: cell('entry'),
     })
   }
   return rows
@@ -155,6 +196,7 @@ export function listLedgers(directory) {
       ledgers.push({
         slug: entry.name.replace(/\.md$/i, ''),
         path,
+        text,
         modifiedAt: statSync(path).mtimeMs,
         ...parseLedger(text),
       })
@@ -200,5 +242,9 @@ export function splitCaptionInput(rawInput) {
   if (/^list$/i.test(text)) return { mode: 'list' }
   const resume = /^resume\b[\s:：]*([\s\S]*)$/i.exec(text)
   if (resume) return { mode: 'resume', name: resume[1].trim() }
+  // The gate is a service, not a chore the model remembers: the plugin runs the command the
+  // ledger names and records the exit code itself.
+  const gate = /^gate\b[\s:：]*([\s\S]*)$/i.exec(text)
+  if (gate) return { mode: 'gate', name: gate[1].trim() }
   return { mode: 'task', task: text }
 }
