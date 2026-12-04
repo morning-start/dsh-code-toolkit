@@ -32,7 +32,7 @@ const DELEGATE_TOOLS = [
  * a persona — which is exactly the silent failure this function refuses to allow.
  */
 export async function runIsolatedAgent(ctx, parent, options) {
-  const { persona, prompt, label, signal, model, t } = options
+  const { persona, prompt, label, signal, model, allow, t } = options
 
   const subagents = ctx.subagents
   if (!subagents) throw new Error(t('error.noProvider'))
@@ -44,6 +44,17 @@ export async function runIsolatedAgent(ctx, parent, options) {
 
   const childId = randomUUID()
   const deny = DELEGATE_TOOLS.filter((name) => ctx.tools.get(name, parent) !== undefined)
+  /**
+   * `allow` is a keep-only mask: every tool it does not name is gone, so a child
+   * handed a read-only list cannot write even if its persona asks it to. A host
+   * that has none of the named tools is a failure, not a fallback to `deny` —
+   * that would quietly hand back the full tool set on the one command that
+   * promises not to touch files.
+   */
+  const allowList = Array.isArray(allow)
+    ? allow.filter((name) => ctx.tools.get(name, parent) !== undefined)
+    : []
+  if (Array.isArray(allow) && !allowList.length) throw new Error(t('error.noTools'))
 
   let injected = false
   const stopWatching = ctx.on('agent/created', ({ agent }) => {
@@ -54,7 +65,8 @@ export async function runIsolatedAgent(ctx, parent, options) {
       order: agent.ctx.systemPrompt.getSectionOrder(PERSONA_SECTION),
       text: persona,
     })
-    if (deny.length) agent.ctx.tools.restrict({ deny })
+    if (allowList.length) agent.ctx.tools.restrict({ allow: allowList })
+    else if (deny.length) agent.ctx.tools.restrict({ deny })
   })
 
   let activation

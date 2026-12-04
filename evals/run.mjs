@@ -251,6 +251,7 @@ const ROLES = {
   caption: ['The loop', 'Read the ledger first', 'Verify', 'Record one caption entry', 'Reference files'],
   audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
   merge: ['What this answers', 'The four steps', 'Verdicts', 'Output', 'Reference files'],
+  ask: ['What this is', 'Answering', 'What you cannot do', 'Output', 'Reference files'],
   design: [
     'When not to use',
     'Three iron rules',
@@ -574,7 +575,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'merge']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'merge', 'ask']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -598,8 +599,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua', 'merge'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'audit', 'design', 'pua', 'merge'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua', 'merge', 'ask'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'design', 'pua', 'merge', 'ask'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -638,7 +639,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-audit,code-cancel,code-caption,code-design,code-merge,code-review,code-scrub,code-simplify,code-status,pua',
+    'code-ask,code-audit,code-cancel,code-caption,code-design,code-merge,code-review,code-scrub,code-simplify,code-status,pua',
     'registered commands',
   )
   for (const definition of registered) {
@@ -1531,6 +1532,64 @@ test('caption: `/code-caption gate` refuses before it runs anything', async () =
   assertEqual(noGate.kind, 'error', 'a ledger with no gate line is refused')
   assert(noGate.text.includes('Gate'), `the reason names the missing line: ${noGate.text}`)
   rmSync(store, { recursive: true, force: true })
+})
+
+await testAsync('ask: the side lane gets a keep-only mask and fails rather than widening it', async () => {
+  // The command's whole promise is "cannot write". That is enforced by the mask, so the mask is
+  // what gets tested: `pwsh` and `write` exist on the host and must not survive it.
+  const run = async (available, allow) => {
+    const masks = []
+    let listener
+    const ctx = {
+      on: (event, fn) => {
+        listener = fn
+        return () => {
+          listener = undefined
+        }
+      },
+      tools: { get: (name) => (available.includes(name) ? {} : undefined) },
+      subagents: {
+        getProvider: () => ({ inheritsParentContext: false }),
+        rootOf: () => 'root',
+        startActivation: async (spec) => {
+          listener({
+            agent: {
+              id: spec.childId,
+              ctx: {
+                systemPrompt: { section: () => {}, getSectionOrder: () => 0 },
+                tools: { restrict: (filter) => masks.push(filter) },
+              },
+            },
+          })
+          return {
+            result: Promise.resolve({ stopReason: 'completed', output: [{ type: 'text', text: 'the answer' }] }),
+            dispose: async () => {},
+          }
+        },
+      },
+    }
+    const text = await runIsolatedAgent(ctx, { id: 'parent' }, {
+      persona: 'persona',
+      prompt: 'question',
+      label: 'label',
+      signal: new AbortController().signal,
+      allow,
+      t: (key) => key,
+    })
+    return { text, masks }
+  }
+
+  const ok = await run(['read', 'grep', 'glob', 'pwsh', 'write'], ['read', 'grep', 'glob'])
+  assertEqual(ok.text, 'the answer', 'the child answer comes back')
+  assertEqual(JSON.stringify(ok.masks[0]), '{"allow":["read","grep","glob"]}', 'keep-only mask, without pwsh or write')
+
+  let failure
+  try {
+    await run(['write', 'pwsh'], ['read', 'grep', 'glob'])
+  } catch (error) {
+    failure = error
+  }
+  assertEqual(failure?.message, 'error.noTools', 'a host without the read tools fails instead of widening the mask')
 })
 
 test('merge: deps and owner decide the next wave', () => {

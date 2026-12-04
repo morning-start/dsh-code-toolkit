@@ -74,6 +74,7 @@ export function apply(ctx, config = {}) {
     caption: loadPersona('caption'),
     audit: loadPersona('audit'),
     merge: loadPersona('merge'),
+    ask: loadPersona('ask'),
     design: loadPersona('design'),
     pua: loadPersona('pua'),
   }
@@ -333,6 +334,27 @@ export function apply(ctx, config = {}) {
           ].join('\n')
         }
       },
+    }, host),
+    new SessionCommand({
+      name: 'code-ask',
+      command: 'ask',
+      kind: 'task',
+      descriptionKey: 'cmd.ask',
+      hintKey: 'hint.ask',
+      persona: personas.ask,
+      // Never inline: the point is that the main line keeps working while this answers,
+      // so it goes to a child whether or not the person typed `sub`.
+      alwaysIsolated: true,
+      // No apply path, and the child has no writer to apply with anyway.
+      forceDryRun: true,
+      defaultScope: 'project',
+      dryRunKey: 'mode.ask',
+      deliveryKey: 'ask.delivery',
+      // Keep-only mask. No shell: one `pwsh` command writes as easily as `echo > file`,
+      // which would make "read-only" a promise the persona has to keep instead of one the
+      // tool set keeps. A question that needs a shell is a question for the main lane.
+      allow: ['read', 'grep', 'glob'],
+      validate: (rawInput, t) => (String(rawInput ?? '').trim() ? undefined : t('error.needQuestion')),
     }, host),
     new SessionCommand({
       name: 'code-caption',

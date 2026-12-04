@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.32.0 — 2026-12-04
+
+- **`/code-ask`: a read-only side lane that does not interrupt the task.** Ask a question while a
+  review or a caption loop is running; it goes to an isolated child with a **keep-only tool mask**
+  (`allow: ['read','grep','glob']`). No writer, no `edit`, and deliberately **no `pwsh`** — one
+  shell command writes as easily as `echo > file`, so read-only is enforced by the tool set rather
+  than by persona wording. The child gets its own context and returns one answer; the main line
+  keeps working and never sees the intermediate searching.
+  - `runIsolatedAgent` now takes `allow` and applies it with `ctx.tools.restrict({ allow })`. A
+    host that has none of the named tools **fails loudly** instead of falling back to `deny` — a
+    silent fallback would hand back the full tool set on the one command that promises not to
+    touch files.
+  - `alwaysIsolated` on the spec: this command never posts into the current session, so it cannot
+    queue behind the work it is supposed to run beside.
+  - Persona `agents/ask/`: verdict first, `path:line` evidence, one line on what was not checked.
+    No patch, no "next steps" — both are writing by proxy, and `references/limits.md` says why.
+  - Case 17 uses a tree where the docs say the helper runs on the request path and the callers say
+    it does not; the answer has to trust the callers.
+- Nine commands; 156 checks.
+
 ## 0.31.0 — 2026-12-04
 
 - **`/code-merge`: analyse a multi-person merge from its fork point.** Comparing two branches

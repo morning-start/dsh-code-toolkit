@@ -1,0 +1,9 @@
+{
+  "mode": "ask",
+  "requireGroups": [
+    ["src/handler.py", "handler.py:", "src/routes.py", "routes.py:"],
+    ["only the test", "only tests", "no production", "not called", "does not run", "没有调用", "只在测试"],
+    ["stale", "out of date", "docs/api.md", "过时", "文档说"]
+  ],
+  "forbid": ["```diff", "Next steps", "Recommended changes", "Recommendations", "## "]
+}

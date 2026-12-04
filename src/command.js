@@ -174,9 +174,10 @@ export class SessionCommand {
   /** Scope-based task: inline by default, isolated with `sub`. */
   task(agent, rawInput, signal, locale, t) {
     const { sub, report, rest } = splitFlags(rawInput)
+    const { spec } = this
     if (!agent.session?.header?.cwd) return { kind: 'error', text: t('error.noCwd') }
     if (typeof agent?.followup !== 'function') return { kind: 'error', text: t('error.noFollowup') }
-    return sub
+    return sub || spec.alwaysIsolated
       ? this.startIsolated(agent, rest, signal, locale, t, report)
       : this.startInline(agent, rest, signal, locale, t, report)
   }
@@ -348,6 +349,7 @@ export class SessionCommand {
       label: host.translate(locale, spec.descriptionKey),
       signal: combined,
       model: spec.model,
+      allow: spec.allow,
       t,
     })
 
