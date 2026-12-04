@@ -125,6 +125,12 @@ Two things the brief must carry that are easy to forget, both found in a live ru
 
 ## Merging
 
+0. **Collect first.** `wait_agent` on every child in the wave before you read anything. A run that
+   ends without collecting has reported on evidence it never received: in the first live run of
+   this protocol the parent dispatched a test-runner that finished **66 seconds before the parent's
+   own last event**, never called `wait_agent`, and reported the gate as unverified while the tree
+   was in fact green. One `wait_agent` closes that gap, and it costs nothing when the child is
+   already done.
 1. Read each result against its brief; an agent that wrote outside its scope made a conflict,
    not a contribution — check `git status` before trusting it.
 2. Merge the smallest set that satisfies the criteria.
