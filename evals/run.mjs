@@ -23,6 +23,7 @@ import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
 import { resolveDesignInput, tierBrief } from '../src/design.js'
 import { listLedgers, parseLedger, resolveLedger, splitCaptionInput } from '../src/caption.js'
+import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
 
@@ -243,6 +244,7 @@ const ROLES = {
   simplify: ['Three iron rules', 'Six operations', 'Anti-patterns', 'Verification', 'Reference files'],
   caption: ['The loop', 'Read the ledger first', 'Verify', 'Record one caption entry', 'Reference files'],
   audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
+  merge: ['What this answers', 'The four steps', 'Verdicts', 'Output', 'Reference files'],
   design: [
     'When not to use',
     'Three iron rules',
@@ -566,7 +568,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'merge']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -590,8 +592,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'audit', 'design', 'pua'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua', 'merge'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'design', 'pua', 'merge'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -630,7 +632,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-audit,code-cancel,code-caption,code-design,code-review,code-scrub,code-simplify,code-status,pua',
+    'code-audit,code-cancel,code-caption,code-design,code-merge,code-review,code-scrub,code-simplify,code-status,pua',
     'registered commands',
   )
   for (const definition of registered) {
@@ -1077,7 +1079,7 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   }
   // Both decisions are shape predicates, not things the person has to ask for. A live run
   // (iteration 14) dispatched two children on the strength of the second line alone.
-  for (const marker of ['three or more plan items', 'two or more ready items']) {
+  for (const marker of ['three or more items', 'two or more ready items']) {
     assert(text.includes(marker), `the autonomy trigger is missing: ${marker}`)
   }
   const loop = read('agents/caption/references/loop.md')
@@ -1373,7 +1375,35 @@ test('caption: goalRounds is validated and 0 turns the goal off', () => {
   )
 })
 
-test('caption: deps and owner decide the next wave', () => {
+test('merge: hunk ranges are base coordinates and adjacency counts as a conflict', () => {
+  // Same lines: git conflicts, a person must choose.
+  assertEqual(classify([{ start: 37, end: 51 }], [{ start: 45, end: 45 }]), 'same', 'overlapping ranges')
+  // Six lines apart: different lines, but both contexts cover the gap — git still conflicts.
+  assertEqual(classify([{ start: 37, end: 40 }], [{ start: 44, end: 46 }]), 'adjacent', 'contexts overlap')
+  // Far apart: git merges it; the report still confirms the semantics.
+  assertEqual(classify([{ start: 10, end: 12 }], [{ start: 60, end: 70 }]), 'separate', 'different regions')
+})
+
+test('merge: the diff parsers keep the new path of a rename and the base line numbers', () => {
+  const files = parseNameStatus('M\tsrc/a.py\nR100\tsrc/old.py\tsrc/new.py\nA\tsrc/c.py')
+  assertEqual(files.length, 3, 'three entries')
+  assertEqual(files[1].path, 'src/new.py', 'a rename resolves to the new path')
+  assertEqual(files[2].status, 'A', 'the status is kept')
+
+  const hunks = parseHunks([
+    'diff --git a/src/a.py b/src/a.py',
+    '--- a/src/a.py',
+    '+++ b/src/a.py',
+    '@@ -37,15 +37,20 @@ def f():',
+    '@@ -90,0 +91,2 @@',
+  ].join('\n'))
+  const ranges = hunks.get('src/a.py')
+  assertEqual(ranges.length, 2, 'two hunks')
+  assertEqual(`${ranges[0].start}-${ranges[0].end}`, '37-51', 'a replacement covers its base range')
+  assertEqual(`${ranges[1].start}-${ranges[1].end}`, '90-90', 'a pure insertion sits at one base line')
+})
+
+test('merge: deps and owner decide the next wave', () => {
   const text = [
     '# Caption: graph',
     '',

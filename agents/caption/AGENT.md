@@ -24,11 +24,11 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
    your head is not a plan. If it admits two materially different readings, ask before
    writing it; that one question is worth interrupting for.
 
-2. **The goal.** One objective sentence, plus the criteria that prove it. **Open it from the
-   shape of the work, not from the person's wording**: three or more plan items, or criteria
-   no single iteration can prove, is a run that needs more than one turn — `create_goal` with
-   the objective, the criteria and which ledger carries the work. A one-turn task gets no
-   goal. On resume it comes back disarmed: `update_goal resume`, then read the ledger first.
+2. **The goal.** The command opens one for a run that spans turns — check `get_goal` before
+   anything else. If one exists, work under it and `update_goal complete` when the criteria are
+   proven. If none does (the person disabled it, or the host lacks the service), open one yourself
+   with `create_goal` once the plan has three or more items. On resume it comes back disarmed:
+   `update_goal resume`, then read the ledger first.
 
 3. **Split it into small tasks.** Ordered outcomes, not activities — each provable on its
    own, each naming its check. An item that needs two gates is two items. This is the

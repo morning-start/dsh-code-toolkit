@@ -1,10 +1,38 @@
 # Changelog
 
+## 0.31.0 — 2026-12-04
+
+- **`/code-merge`: analyse a multi-person merge from its fork point.** Comparing two branches
+  answers the wrong question — it lists every difference, and most of them are not conflicts. The
+  command computes the merge base, then each side's changes *against that base*, then intersects
+  the two file sets: only the shared files can conflict. For each of them `src/merge.js` reads
+  `-U0` hunks, which are in base coordinates, and classifies the pair as same lines, contexts
+  overlapping (within six lines — still a conflict), or separate regions. The persona's whole job
+  is intent: what each side was doing, read from the commits *and* the patches, and one decision
+  per shared file that names both intents. The report ends with what the merge cannot settle —
+  DDL, views, docs, API contracts — which is where the session that inspired this command went
+  wrong: the code merged cleanly and the columns were still wrong two days later.
+- **Read-only, like the audit.** No apply path: a merge resolved by a model before a person reads
+  the plan is the failure this command exists to prevent. Eight commands now; 147 checks.
+
 ## 0.30.1 — 2026-12-04
 
 `0.30.0` was cut but never tagged; the caption goal fix below rides with it, so the line ships as
 a patch.
 
+- **A caption run now opens its own goal, and the plugin does it — the model cannot.** The goal
+  tools in `@deepseek-ai/dsh-tool-goal` require an open `user/message` whose `source.kind` is
+  `user`, and refuse any agent whose `origin` is `subagent`; a plugin-delivered message satisfies
+  neither, so no amount of persona wording could ever make `/code-caption` open a goal (four live
+  runs confirmed the refusal, including from delegated children). The **service** has no such gate,
+  so `inject()` now creates the goal through `ctx.goals.create` on the authority of the command the
+  person just ran: objective = their task line, `maxGoalRounds` from the new `goalRounds` config
+  (default 8, `0` disables), an existing goal continued rather than replaced, and a silent fallback
+  on a host without the service. Verified in a headless sandbox through `ctx.commands.execute`:
+  the session log shows `command/run` → `goal/change {operation: create, phase: active}` →
+  `command/done`. The wording then had to change too — the protocol no longer tells the model to
+  `create_goal` (that now collides with the existing goal), but to `get_goal`, work under it, and
+  close it with `update_goal complete`. See `evals/results/iteration-15.md`.
 - **An injected run's decision rules now live in a system section, not only in the message.** The
   persona was delivered to the current session as one steered user message (`src/command.js`),
   while an isolated child gets a system-prompt section (`src/runtime.js`) — the same protocol at

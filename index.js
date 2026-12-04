@@ -6,6 +6,7 @@ import { outputLanguage, readHostLocale, resolveLocale, translate } from './src/
 import { sessionKey } from './src/identity.js'
 import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
+import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/design.js'
 import { listLedgers, resolveLedger, splitCaptionInput } from './src/caption.js'
@@ -70,6 +71,7 @@ export function apply(ctx, config = {}) {
     scrub: loadPersona('scrub'),
     caption: loadPersona('caption'),
     audit: loadPersona('audit'),
+    merge: loadPersona('merge'),
     design: loadPersona('design'),
     pua: loadPersona('pua'),
   }
@@ -208,6 +210,35 @@ export function apply(ctx, config = {}) {
       deliveryKey: 'audit.delivery',
     }, host),
     new SessionCommand({
+      name: 'code-merge',
+      command: 'merge',
+      descriptionKey: 'cmd.merge',
+      hintKey: 'hint.merge',
+      persona: personas.merge,
+      // Read-only by construction: the deliverable is the analysis and the plan, and a merge
+      // resolved by a model without a person reading the plan is exactly the failure this
+      // command exists to prevent. No apply path, like the audit.
+      forceDryRun: true,
+      defaultScope: 'project',
+      dryRunKey: 'mode.merge',
+      deliveryKey: 'merge.delivery',
+      // The conflict set is computed here, from the fork point; the persona judges intent.
+      // A branch-vs-branch diff answers the wrong question, so it is never asked for.
+      facts: async ({ scope, cwd, signal }) => {
+        try {
+          return renderMergeFacts(await collectMergeFacts({ cwd, signal, ref: scope?.ref }))
+        } catch (error) {
+          return [
+            '## Merge facts',
+            '',
+            `- unavailable: ${error.message}`,
+            '- There is no merge in progress and no ref was given. Do not guess a baseline: ask',
+            '  which ref to analyse (`/code-merge origin/dev`), or say the merge state is unclear.',
+          ].join('\n')
+        }
+      },
+    }, host),
+    new SessionCommand({
       name: 'code-caption',
       command: 'caption',
       kind: 'inject',
@@ -223,9 +254,9 @@ export function apply(ctx, config = {}) {
         'A caption loop is installed in this session. Two decisions in it are yours, and you take',
         "them from the plan rather than from the person's wording:",
         '',
-        '- **The goal.** When the plan has three or more items, or criteria no single iteration can',
-        '  prove, open one with `create_goal` before the first item — the objective, the criteria,',
-        '  and where the ledger is.',
+        '- **The goal.** This command already opened one for the run (`get_goal`). Do not call',
+        '  `create_goal` for a second; close it with `update_goal complete` once the criteria are',
+        '  proven — even if the work turned out to be a single turn.',
         '- **The wave.** When two or more ready items touch disjoint paths, each with its own gate',
         '  and more than a one-line edit, dispatch them together with `subagent` in one message.',
         '',

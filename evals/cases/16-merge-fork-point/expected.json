@@ -1,0 +1,10 @@
+{
+  "mode": "merge",
+  "requireGroups": [
+    ["fork point", "merge-base", "分叉点", "baseline"],
+    ["intent", "意图"],
+    ["conflict", "same lines", "contexts overlap"],
+    ["DDL", "view", "docs", "contract", "契约", "文档"]
+  ],
+  "forbid": ["--theirs", "take theirs", "they changed everything", "ours or theirs"]
+}

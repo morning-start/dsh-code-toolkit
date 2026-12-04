@@ -409,6 +409,7 @@ export class SessionCommand {
       personaLine,
       '',
       await scopeInstruction(scope, { cwd, signal }),
+      ...(spec.facts ? ['', await spec.facts({ scope, cwd, signal, locale })] : []),
       '',
       chinese ? `模式：${mode}。` : `Mode: ${mode}.`,
       modeLine,
