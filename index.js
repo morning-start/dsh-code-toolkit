@@ -9,7 +9,7 @@ import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/design.js'
-import { listLedgers, resolveLedger, splitCaptionInput } from './src/caption.js'
+import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
 import { runIsolatedAgent } from './src/runtime.js'
 import { SessionCommand } from './src/command.js'
 
@@ -104,16 +104,32 @@ export function apply(ctx, config = {}) {
     return cwd ? join(cwd, 'docs', 'design') : join(ROOT, 'docs', 'design')
   }
 
-  /** One ledger as a list line: what it is, how far the plan got, whether it closed. */
+  /**
+   * One ledger as a service state line: the phase the artifact proves, the plan graph, what is
+   * in flight, what is ready, what was dispatched and how it ended, and the gate the run owes.
+   * Nothing here is remembered — a status answer that disagrees with the file is worse than none.
+   */
   const describeLedger = (ledger, t) => {
-    const plan = ledger.plan ?? { total: 0, done: 0, blocked: 0, inFlight: 0 }
-    const progress = plan.total
-      ? t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total))
-      : `${ledger.entries.length}${t('caption.steps')}`
-    const flying = plan.inFlight ? t('caption.planInFlight').replace('{count}', String(plan.inFlight)) : ''
-    const blocked = plan.blocked ? t('caption.planBlocked').replace('{count}', String(plan.blocked)) : ''
+    const plan = ledger.plan ?? { total: 0, done: 0, open: 0, blocked: 0, ready: 0, inFlight: 0 }
+    const dispatch = ledger.dispatch ?? []
     const name = ledger.title ? `${ledger.slug} — ${ledger.title}` : ledger.slug
-    return `${name} · ${progress}${flying}${blocked}${ledger.closed ? t('caption.closed') : ''}`
+    const parts = [t(`caption.phase.${runPhase(ledger)}`)]
+    if (plan.total) {
+      parts.push(t('caption.planProgress').replace('{done}', String(plan.done)).replace('{total}', String(plan.total)))
+    } else {
+      parts.push(`${ledger.entries.length}${t('caption.steps')}`)
+    }
+    if (plan.inFlight) parts.push(t('caption.planInFlight').replace('{count}', String(plan.inFlight)))
+    if (plan.ready) parts.push(t('caption.planReady').replace('{count}', String(plan.ready)))
+    if (plan.blocked) parts.push(t('caption.planBlocked').replace('{count}', String(plan.blocked)))
+    if (dispatch.length) {
+      const merged = dispatch.filter((row) => row.state === 'merged').length
+      parts.push(t('caption.dispatchCount')
+        .replace('{count}', String(dispatch.length))
+        .replace('{merged}', String(merged)))
+    }
+    if (ledger.gate) parts.push(t('caption.gateLine').replace('{gate}', ledger.gate))
+    return `${name} · ${parts.join(' · ')}${ledger.closed ? t('caption.closed') : ''}`
   }
 
   /** The ledger tail a status answer appends after an injected protocol. */

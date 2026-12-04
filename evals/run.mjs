@@ -22,7 +22,7 @@ import { resolveLocale, translate, outputLanguage } from '../src/i18n.js'
 import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
 import { resolveDesignInput, tierBrief } from '../src/design.js'
-import { listLedgers, parseLedger, resolveLedger, splitCaptionInput } from '../src/caption.js'
+import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
@@ -1401,6 +1401,49 @@ test('merge: the diff parsers keep the new path of a rename and the base line nu
   assertEqual(ranges.length, 2, 'two hunks')
   assertEqual(`${ranges[0].start}-${ranges[0].end}`, '37-51', 'a replacement covers its base range')
   assertEqual(`${ranges[1].start}-${ranges[1].end}`, '90-90', 'a pure insertion sits at one base line')
+})
+
+test('caption: the phase comes from the artifact, not from a claim', () => {
+  // A service has to answer "where am I" from what exists. These five ledgers are the five
+  // answers, and a close wins over a plan that merely looks finished.
+  const planning = parseLedger('# Caption: a\n\n- Task: x\n\n## 1. Only\n- Outcome: done\n')
+  assertEqual(runPhase(planning), 'plan', 'no plan block is still planning')
+
+  const empty = parseLedger('# Caption: a\n\n## Plan\n- [ ] 0. reproduce\n- [ ] 1. fix\n')
+  assertEqual(runPhase(empty), 'executing', 'an open item is executing')
+
+  const settled = parseLedger('# Caption: a\n\n## Plan\n- [x] 0. reproduce\n- [x] 1. fix\n')
+  assertEqual(runPhase(settled), 'verifying', 'every item settled without a Close is verifying')
+
+  const closed = parseLedger('# Caption: a\n\n## Plan\n- [x] 0. reproduce\n\n## Close\n- Gate: green\n')
+  assertEqual(runPhase(closed), 'done', 'a Close ends the run')
+
+  const blocked = parseLedger('# Caption: a\n\n## Plan\n- [x] 0. a\n- [~] 1. b\n')
+  assertEqual(runPhase(blocked), 'executing', 'a blocked item is not a finished run')
+})
+
+test('caption: the dispatch table is read back as data', () => {
+  const text = [
+    '# Caption: a',
+    '',
+    '## Plan',
+    '- [x] 0. a',
+    '',
+    '## Dispatch',
+    '| child | lane | paths | gate | state | entry |',
+    '| --- | --- | --- | --- | --- | --- |',
+    '| agent-alpha | build | `packages/alpha/src/**` | `npm run test:alpha` | merged | 4 |',
+    '| agent-omega | build | `packages/omega/src/**` | `npm run test:omega` | running | — |',
+    '',
+    '## 4. merged',
+    '| not a dispatch row | x | y | z | w | v |',
+  ].join('\n')
+  const rows = parseDispatch(text.split('\n'))
+  assertEqual(rows.length, 2, 'header and separator rows are not children')
+  assertEqual(rows[0].child, 'agent-alpha', 'the child is read')
+  assertEqual(rows[0].state, 'merged', 'the state is read')
+  assertEqual(rows[1].gate, '`npm run test:omega`', 'the gate is read')
+  assertEqual(parseDispatch(['# x']).length, 0, 'a ledger without a table has no rows')
 })
 
 test('merge: deps and owner decide the next wave', () => {

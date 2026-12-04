@@ -41,6 +41,7 @@ DeepSeek Harness 插件，提供八条命令：`/code-review`（审查并修复�
 | `locale/` | 插件元数据（标题、描述） | 宿主插件面板 |
 | `.agents/skills/agent-creator/` | 本仓库自己的项目技能：创建 / 优化 / 测评角色人格 | 在本仓库工作的 agent（**不进 npm 包**） |
 | `docs/tooling-map.md` | 功能模块 ↔ 宿主服务/工具的对照表，含被否掉的候选和理由 | 维护者（**不进 npm 包**） |
+| `docs/service-standard.md` | 「命令即服务」的判据：每条命令的服务体、产物、状态来源、退化路径 | 维护者（**不进 npm 包**） |
 | `tmp/` | 一次性产物，已 gitignore | 无 |
 
 插件详情页回落到 `README.md`：宿主渲染详情文档时不支持图片，单图文档只会显示成一行 alt 文字，所以不要声明 `meta.detail`。

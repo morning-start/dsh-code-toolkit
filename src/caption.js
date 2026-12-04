@@ -65,6 +65,45 @@ export function parsePlan(lines) {
   }
 }
 
+/**
+ * The `## Dispatch` table, one row per child: who, which lane, which paths, its gate, where it
+ * got to. A service has to be able to say what it dispatched and what came back, so this is read
+ * from the ledger rather than remembered.
+ */
+export function parseDispatch(lines) {
+  const start = lines.findIndex((line) => /^##\s*Dispatch\b/i.test(line))
+  if (start === -1) return []
+  const rows = []
+  for (const line of lines.slice(start + 1)) {
+    if (/^##\s/.test(line)) break
+    if (!line.trim().startsWith('|')) continue
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
+    // Header and separator rows carry no child name worth reporting.
+    if (!cells.length || /^child$/i.test(cells[0]) || /^-+$/.test(cells[0].replace(/:/g, ''))) continue
+    rows.push({
+      child: cells[0] ?? '',
+      lane: cells[1] ?? '',
+      paths: cells[2] ?? '',
+      gate: cells[3] ?? '',
+      state: (cells[4] ?? '').toLowerCase(),
+      entry: cells[5] ?? '',
+    })
+  }
+  return rows
+}
+
+/**
+ * Where the run actually is, derived from the artifact: no plan is still planning, an open item
+ * is executing, everything settled without a Close is verifying, a Close ends it.
+ */
+export function runPhase(ledger) {
+  const plan = ledger.plan ?? {}
+  if (!plan.total) return 'plan'
+  if (ledger.closed) return 'done'
+  if ((plan.open ?? 0) + (plan.blocked ?? 0) > 0) return 'executing'
+  return 'verifying'
+}
+
 /** Pull the head, the entries, and the outcome counts out of one ledger. */
 export function parseLedger(text) {
   // A ledger written by Notepad or Set-Content can start with a BOM, which makes
@@ -96,6 +135,7 @@ export function parseLedger(text) {
     flow: fields.flow ?? '',
     entries,
     plan: parsePlan(lines),
+    dispatch: parseDispatch(lines),
     done: outcomes.filter((outcome) => outcome === 'done').length,
     unverified: outcomes.filter((outcome) => outcome === 'unverified').length,
     deadEnds: outcomes.filter((outcome) => outcome.startsWith('dead')).length,
