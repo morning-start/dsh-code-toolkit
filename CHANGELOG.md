@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.30.0 — 2026-12-01
+## 0.30.1 — 2026-12-04
+
+`0.30.0` was cut but never tagged; the caption goal fix below rides with it, so the line ships as
+a patch.
 
 - **An injected run's decision rules now live in a system section, not only in the message.** The
   persona was delivered to the current session as one steered user message (`src/command.js`),
