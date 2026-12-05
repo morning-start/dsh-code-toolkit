@@ -1,4 +1,4 @@
-﻿# What the plugin owns, and what the host already owns
+# What the plugin owns, and what the host already owns
 
 A map of this plugin's functional modules against the services and tools the running DSH
 installation provides. Written after the caption round, when it turned out that most of caption's
