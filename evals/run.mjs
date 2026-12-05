@@ -1387,6 +1387,26 @@ test('caption: goalRounds is validated and 0 turns the goal off', () => {
   )
 })
 
+test('shared notes exist and are reachable from a persona', () => {
+  // They live outside agents/ because that directory is enumerated as roles (each needs an eval
+  // case). The reachability check is the whole point: a shared note no persona names is dead weight.
+  const dir = join(ROOT, 'shared')
+  const files = readdirSync(dir).filter((name) => name.endsWith('.md'))
+  assertEqual(files.length, 3, `three shared notes: ${files.join(', ')}`)
+  for (const file of files) {
+    const text = read(`shared/${file}`)
+    assert(text.startsWith('# '), `${file} needs a level-1 heading`)
+    assert(text.length > 1200, `${file} is a stub`)
+    assert(text.includes('Source:'), `${file} must credit what it borrows`)
+    const reachable = readdirSync(join(ROOT, 'agents')).some((role) => {
+      const refs = join(ROOT, 'agents', role, 'references')
+      if (!existsSync(refs)) return false
+      return readdirSync(refs).some((name) => readFileSync(join(refs, name), 'utf8').includes(`shared/${file}`))
+    })
+    assert(reachable, `${file} is not reachable from any persona reference`)
+  }
+})
+
 test('merge: hunk ranges are base coordinates and adjacency counts as a conflict', () => {
   // Same lines: git conflicts, a person must choose.
   assertEqual(classify([{ start: 37, end: 51 }], [{ start: 45, end: 45 }]), 'same', 'overlapping ranges')

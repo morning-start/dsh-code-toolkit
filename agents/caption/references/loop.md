@@ -150,3 +150,7 @@ the person.
 When the criteria hold, write the closing entry: gate output, criteria status, dead ends, unverified
 list. A criterion that cannot be checked here stays unverified and is reported as such — a task is
 not done because the remaining work is invisible.
+## When the loop stalls, check the principles
+
+Twelve cross-cutting rules — prove it works, subtract first, root cause, boundary, attack the
+premise — are in `../../../shared/principles.md`. One page; worth reading when a step is not paying.

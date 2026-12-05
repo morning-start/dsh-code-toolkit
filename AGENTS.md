@@ -39,6 +39,7 @@ DeepSeek Harness 插件，提供十条命令：`/code-review`（审查并修复�
 | `agents/<role>/AGENT.md` | 常驻 persona，注入子 agent 的 system prompt | 子 agent |
 | `agents/<role>/references/` | 深度材料，子 agent 按需读 | 子 agent |
 | `agents/<role>/examples/` | 合格/不合格的样例 | 子 agent |
+| `shared/` | 跨角色共用的三份材料：原则、验证、状态机。**不能放 `agents/` 下**（那里每个目录都被要求是角色并有评测用例） | 各 persona 的 references（**进 npm 包**） |
 | `evals/` | 确定性测试、评测用例、打分器、验收流程、结果记录 | 维护者、CI（**进 git，不进 npm 包**） |
 | `locale/` | 插件元数据（标题、描述） | 宿主插件面板 |
 | `.agents/skills/agent-creator/` | 本仓库自己的项目技能：创建 / 优化 / 测评角色人格 | 在本仓库工作的 agent（**不进 npm 包**） |
@@ -175,7 +176,7 @@ evals/cases/<NN>-<slug>/
 ## 常用命令
 
 ```powershell
-npm test                                   # 确定性测试（167 项，不需要模型）
+npm test                                   # 确定性测试（168 项，不需要模型）
 node evals/run.mjs --verbose               # 同上，逐项打印
 node .agents/skills/agent-creator/scripts/role-report.mjs   # 各角色人格的长度/余量/孤儿引用
 node evals/case-setup.mjs --case 03-shared-retry-counter --out tmp/eval/03

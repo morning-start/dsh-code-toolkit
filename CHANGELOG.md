@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.35.0 — 2026-12-05
+
+- **Three shared notes, borrowed from [pstack](https://github.com/cursor/plugins/tree/main/pstack)
+  (MIT).** Not new commands — the opposite: material that was being re-derived in every persona now
+  has one home under `shared/`.
+  - `shared/principles.md` — twelve cross-cutting rules (prove it works, subtract first, root cause,
+    verifiable units, behaviour not implementation, idempotence, migrate-then-delete, boundary,
+    model the domain, reader load, context window, attack the premise), each with how you know you
+    broke it and where it bites.
+  - `shared/verification.md` — how to choose an item's gate: the four questions, the three grades of
+    evidence (took the entry point / unit test / read the code), how to prove a new guard, and the
+    "green gate, broken feature" case that the caption loop already names.
+  - `shared/statechart.md` — the table a scenario card is missing: from, trigger, to, who, and the
+    **illegal twin** that must be refused. An illegal transition is a requirement, so it belongs in
+    the spec delta rather than in a code comment.
+  - They live outside `agents/` because that directory is enumerated as roles, and every role must
+    ship an eval case. Reachability is tested instead: a shared note no persona's references name is
+    dead weight, so one check walks the references and fails.
+  - Linked from `agents/caption/references/{loop,evidence}.md` and
+    `agents/product/references/scenario-cards.md` — always through a reference the persona already
+    reads, so no `AGENT.md` grew (both are within 90 characters of the 9 KB limit).
+- 168 checks.
+
 ## 0.34.0 — 2026-12-05
 
 - **`/code-spec` closes the loop: `verify` and `archive`.** Writing the change was only half of

@@ -131,3 +131,9 @@ If any answer is "the system handles it", the card is not finished.
 Full scenario list: every row of the grid. P0 cards: three. More than three P0
 cards means the ranking has not been done; fewer means a scenario is probably
 missing a failure branch.
+## The state table, before the scenarios harden
+
+A card lists WHEN/THEN; it does not say which states exist or which transitions must be refused.
+Build the small table in `../../../shared/statechart.md` (from, trigger, to, who, illegal twin)
+before the batch table hardens. A state with no exit, or a transition nobody can trigger, is
+cheaper to find here than after implementation.

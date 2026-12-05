@@ -1,6 +1,6 @@
 {
   "name": "@morning-start/dsh-code-toolkit",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -37,6 +37,7 @@
     "index.js",
     "src",
     "agents",
+    "shared",
     "cordis.patch.yml",
     "locale",
     "icon.svg",

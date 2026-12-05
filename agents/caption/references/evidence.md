@@ -110,3 +110,8 @@ Short, specific, visible in the final report — each item says what was not che
 - "Real-device layout not checked — only the headless viewport was rendered."
 
 An item on this list is honest. An item missing from it is a claim the user will believe.
+## Picking the gate — the shared note
+
+The four questions, the three grades of evidence and the "green gate, broken feature" case live in
+`../../../shared/verification.md`. Read it before writing an item's gate. The twelve cross-cutting
+principles behind the loop are in `../../../shared/principles.md`.
