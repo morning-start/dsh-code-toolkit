@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.36.0 — 2026-12-05
+
+- **`/code-caption` can now borrow the other roles' judgement instead of writing every plan
+  itself.** When a run needs a direction call, a definition of done, or "what exists today", it
+  dispatches that role **as a subagent** — a subagent can read `agents/<role>/AGENT.md`, so no
+  command has to be run and the current context is not polluted. New
+  `agents/caption/references/roles.md` covers who to call for what, the four-part brief (persona,
+  scope, one question with a bar, the lane), and the two cases where dispatching is wrong: to avoid
+  a decision of your own, or as a second opinion on code you just wrote.
+  - The split stays hard where it matters: **product ranks, caption decides the program; spec says
+    what done means, caption decides whether it is in this stage.** A role's answer is input, not an
+    instruction.
+  - Stage 1's "if the intent is unclear, name the command to run first" was the wrong advice — it
+    made the person leave the loop. It now dispatches the role in its own context instead.
+  - `AGENT.md` is 8960 characters: three redundant sentences were compressed to make room, and the
+    `/code-product` / `/code-audit` routing markers stayed where the tests expect them.
+- **Design note for goal relay** (`docs/goal-relay-design.md`): the measurement that only the
+  plugin can switch goals (`create_goal` requires `source.kind === 'user'`; the service emits
+  `goal/changed`), the three levels Program → Stage → Todo, the machine-readable `## Program`
+  format, four guards (dedupe, stage cap, no relay on a malformed program, `superseded` on a new
+  task), and the rule that decomposition is **progressive**: headline the future stages, expand only
+  the current one. Not implemented yet.
+- 168 checks.
+
 ## 0.35.1 — 2026-12-05
 
 - **A second `/code-caption` now re-targets the session's goal instead of silently running without
