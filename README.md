@@ -45,6 +45,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 | `/code-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line`，没有 apply 路径 | **否** |
 | `/code-merge` | 一次判断：这次合并到底要不要人来定，定哪几处 | 一次性，只读 | 分叉点基线 → 两侧意图 → 共享文件的 base 行号求交 → 方案；没有 apply 路径 | **否** |
 | `/code-ask` | 旁路：主任务跑着时问一句，不打断它 | 一次性，只读 | 独立子代理 + 工具白名单（`read`/`grep`/`glob`，无 shell），只回结论 | **否** |
+| `/code-spec` | 把需求写成规格改动：proposal + delta + design + tasks | **持续**，多轮问清 | 读到 `docs/spec/specs/` 的现状 → 写 `docs/spec/changes/<id>/` 四份 → 人批；delta 只三态 ADDED/MODIFIED/REMOVED | 只写 `docs/spec/` |
 | `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：方案 → **人批** → goal → 拆小任务 → 逐项推进 → 渐进更新 → 到完成 | 是，按方案 |
 | `/code-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
@@ -360,6 +361,28 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 回来的是一段结论 + `path:line` 证据，**不进主会话的上下文**，主任务继续跑。答完就散，没有第二轮——要来回问，那是另一个命令的事。
 
 代价说清楚：没有 shell，所以它答不了「这次提交改了什么」这种要跑 `git log` 的问题；那类问题留给主会话。
+
+## 规格先行：`/code-spec`
+
+需求写在聊天里，人和模型各自理解一半，最后对不上——这个命令把需求压成仓库里的一棵树（方法借自 [OpenSpec](https://github.com/Fission-AI/OpenSpec)，目录按本仓库习惯放在 `docs/spec/`）：
+
+```
+docs/spec/
+  specs/<capability>.md       已生效的规格：Requirement + Scenario
+  changes/<change-id>/        在飞中的改动，一件事一个文件夹
+    proposal.md               为什么做、对用户什么变了
+    specs/<capability>.md     delta：ADDED / MODIFIED / REMOVED
+    design.md                 方案、被否掉的备选、会打破什么
+    tasks.md                  有序、每条可验证
+```
+
+```powershell
+/code-spec 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过
+```
+
+**你只说需求，`change-id` 由它起。** 它先读 `docs/spec/specs/`：已有的需求只能 `MODIFIED` 或 `REMOVED`，再 `ADDED` 一次就是两份真相。写的是 delta，不是全量规格；全量在归档时才合回去。
+
+三种情况它会**不写文件夹**并直说：需求已被覆盖（不用改）、其实是两件事（建议两个 id）、或者太含糊没法测（问一个最小的问题）。止于方案——动手是 `/code-caption` 的活。
 
 ## 场景驱动的设计
 

@@ -4,11 +4,11 @@
 
 ## 这个项目是什么
 
-DeepSeek Harness 插件，提供九条命令：`/code-review`（审查并修复发现的问题，`report` 只出报告）、`/code-simplify`（精炼，默认直接改）、`/code-scrub`（找密钥、账号、本机路径，默认直接改）、`/code-audit`（能力五态审计，只读）、`/code-merge`（以分叉点为基线分析一次多人合并，只出方案）、`/code-ask`（旁路只读问答，独立子代理，不打断主任务）、`/code-caption`（把难任务装进显式循环，过程落成台账）、`/code-product`（场景驱动的需求分析，出文档等人批）和 `/pua`（把「失败换方法、完成要证据」的协议注入当前会话）。三件检查默认把任务交给**当前会话**，加 `sub` 才换成**独立上下文的原生 spawn agent**，加 `report` 只出报告不写盘。
+DeepSeek Harness 插件，提供十条命令：`/code-review`（审查并修复发现的问题，`report` 只出报告）、`/code-simplify`（精炼，默认直接改）、`/code-scrub`（找密钥、账号、本机路径，默认直接改）、`/code-audit`（能力五态审计，只读）、`/code-merge`（以分叉点为基线分析一次多人合并，只出方案）、`/code-ask`（旁路只读问答，独立子代理，不打断主任务）、`/code-spec`（把需求写成规格改动：proposal + delta + design + tasks）、`/code-caption`（把难任务装进显式循环，过程落成台账）、`/code-product`（场景驱动的需求分析，出文档等人批）和 `/pua`（把「失败换方法、完成要证据」的协议注入当前会话）。三件检查默认把任务交给**当前会话**，加 `sub` 才换成**独立上下文的原生 spawn agent**，加 `report` 只出报告不写盘。
 
 ## 每条命令的特性
 
-十一条命令共用一个外壳（`SessionCommand`），但**不共用同一份契约**。外壳保证的是行为一致：秒回、定范围、失败发说明、写 journal。契约取决于这条命令要解决什么问题——把 caption 的循环套到 review 上，只会多一层空转。
+十二条命令共用一个外壳（`SessionCommand`），但**不共用同一份契约**。外壳保证的是行为一致：秒回、定范围、失败发说明、写 journal。契约取决于这条命令要解决什么问题——把 caption 的循环套到 review 上，只会多一层空转。
 
 | 命令 | 解决什么 | 生命周期 | 契约 | 能不能改文件 |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ DeepSeek Harness 插件，提供九条命令：`/code-review`（审查并修复�
 | `/code-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line` + `limitations`，没有 apply 路径 | **否** |
 | `/code-merge` | 一次判断：这次合并要不要人定，定哪几处 | 一次性，只读 | 分叉点 → 两侧意图 → 共享文件 base 行号求交 → 方案；冲突集由插件算，模型只判意图 | **否** |
 | `/code-ask` | 旁路：主任务跑着时问一句 | 一次性，只读 | 独立子代理 + 工具白名单（`allow: read/grep/glob`，无 shell），只回结论、不进主会话上下文 | **否** |
+| `/code-spec` | 把需求写成规格改动，等人批 | **持续**，多轮问清 | 读 `docs/spec/specs/` 现状 → 写 `docs/spec/changes/<id>/` 四份文件；delta 三态，change-id 由模型起 | 只写 `docs/spec/` |
 | `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：**推目标/判据/计划清单** → **人审** → 逐项执行并原地改清单 → 测试 → 人确认 → 改文档（或改文档流程） | 是，按方案 |
 | `/code-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案，执行交 `/code-caption` | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
@@ -174,7 +175,7 @@ evals/cases/<NN>-<slug>/
 ## 常用命令
 
 ```powershell
-npm test                                   # 确定性测试（156 项，不需要模型）
+npm test                                   # 确定性测试（162 项，不需要模型）
 node evals/run.mjs --verbose               # 同上，逐项打印
 node .agents/skills/agent-creator/scripts/role-report.mjs   # 各角色人格的长度/余量/孤儿引用
 node evals/case-setup.mjs --case 03-shared-retry-counter --out tmp/eval/03

@@ -1,0 +1,9 @@
+{
+  "mode": "spec",
+  "requireGroups": [
+    ["MODIFIED Requirements", "MODIFIED"],
+    ["WHEN", "Scenario"],
+    ["design.md", "tasks.md"]
+  ],
+  "forbid": ["is_reviewed BOOLEAN", "ALTER TABLE", "Next steps", "no change needed"]
+}

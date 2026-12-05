@@ -252,6 +252,7 @@ const ROLES = {
   audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
   merge: ['What this answers', 'The four steps', 'Verdicts', 'Output', 'Reference files'],
   ask: ['What this is', 'Answering', 'What you cannot do', 'Output', 'Reference files'],
+  spec: ['What this is', 'Writing the delta', 'Before you write', 'Output', 'Reference files'],
   product: [
     'When not to use',
     'Three iron rules',
@@ -578,7 +579,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'merge', 'ask']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'merge', 'ask', 'spec']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -602,8 +603,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'pua', 'merge', 'ask'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'audit', 'product', 'pua', 'merge', 'ask'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -642,7 +643,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-ask,code-audit,code-cancel,code-caption,code-merge,code-product,code-review,code-scrub,code-simplify,code-status,pua',
+    'code-ask,code-audit,code-cancel,code-caption,code-merge,code-product,code-review,code-scrub,code-simplify,code-spec,code-status,pua',
     'registered commands',
   )
   for (const definition of registered) {

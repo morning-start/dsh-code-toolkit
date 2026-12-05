@@ -7,6 +7,7 @@ import { sessionKey } from './src/identity.js'
 import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
+import { buildSpecText, specDirectory } from './src/spec.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/product.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
@@ -75,6 +76,7 @@ export function apply(ctx, config = {}) {
     audit: loadPersona('audit'),
     merge: loadPersona('merge'),
     ask: loadPersona('ask'),
+    spec: loadPersona('spec'),
     product: loadPersona('product'),
     pua: loadPersona('pua'),
   }
@@ -355,6 +357,26 @@ export function apply(ctx, config = {}) {
       // tool set keeps. A question that needs a shell is a question for the main lane.
       allow: ['read', 'grep', 'glob'],
       validate: (rawInput, t) => (String(rawInput ?? '').trim() ? undefined : t('error.needQuestion')),
+    }, host),
+    new SessionCommand({
+      name: 'code-spec',
+      command: 'spec',
+      kind: 'inject',
+      descriptionKey: 'cmd.spec',
+      hintKey: 'hint.spec',
+      persona: personas.spec,
+      // The change id is the model's: the person describes the need. The receipt names the tree so
+      // the folder it chose can be found, and the reply has to name the id it picked.
+      buildText: ({ rawInput, agent, locale, host, installed }) => buildSpecText({
+        task: String(rawInput ?? '').trim(),
+        directory: specDirectory(agent.session?.header?.cwd),
+        personaDirectory: personas.spec.directory,
+        persona: personas.spec.text,
+        installed,
+        language: outputLanguage(locale),
+      }),
+      receipt: (rawInput, t, installed, agent) => t(installed ? 'spec.reinstalled' : 'spec.installed')
+        .replace('{dir}', specDirectory(agent?.session?.header?.cwd)),
     }, host),
     new SessionCommand({
       name: 'code-caption',

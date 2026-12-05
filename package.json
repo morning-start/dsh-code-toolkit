@@ -1,13 +1,13 @@
 {
   "name": "@morning-start/dsh-code-toolkit",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": false,
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
   "type": "module",
-  "description": "Seven commands for DeepSeek Harness: review, simplify, scrub, capability audit, caption loop, scenario-driven design, and a PUA protocol.",
+  "description": "Ten commands for DeepSeek Harness: review, simplify, scrub, capability audit, merge analysis, a read-only side question, spec changes, caption loop, scenario-driven design, and a PUA protocol.",
   "license": "MIT",
   "icon": "./icon.svg",
   "keywords": [

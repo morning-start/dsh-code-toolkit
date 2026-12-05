@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.33.0 — 2026-12-05
+
+- **`/code-spec`: a request becomes a reviewable change before any code exists.** The method is
+  [OpenSpec](https://github.com/Fission-AI/OpenSpec)'s (MIT): one folder per change, a **delta**
+  against the specs that already exist (`ADDED` / `MODIFIED` / `REMOVED`), requirements with
+  falsifiable scenarios, and a design that names the alternative it rejects. The layout follows this
+  repository's habit — `docs/spec/`, not `openspec/` — with no config key, because a second knob
+  would let two spec trees drift apart.
+  - You describe the need; **the change id is the model's to choose**, so the command takes plain
+    prose and the reply has to name the id it picked.
+  - It reads `docs/spec/specs/` first: an existing requirement is `MODIFIED` or `REMOVED`, never a
+    second `ADDED` — that duplicate is how two sources of truth start. `MODIFIED` has to quote the
+    text it replaces.
+  - Three cases where it writes **no folder** and says which one: already covered, really two
+    changes, or too vague to test (one minimal question, never an invented threshold).
+  - Stops at the plan. Implementation is `/code-caption`'s job, the same boundary as `/code-product`.
+  - Case 18 puts a partially-existing requirement in front of it; the tempting answer is a new
+    `ADDED` "Review", which the case forbids along with schema decisions leaking into the proposal.
+- Ten commands; 162 checks.
+
 ## 0.32.0 — 2026-12-04
 
 - **`/code-design` is now `/code-product`.** Same protocol, same deliverables: the command produces
