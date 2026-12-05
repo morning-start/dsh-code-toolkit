@@ -26,7 +26,7 @@
 | `/sonata-merge` | 算分叉点、两侧 diff、共享文件 base 行号求交、冲突集 | 判断两侧意图、哪几处要人定 | 方案（不写文件） | 一次性只读 | 退化到"只列共享文件" |
 | `/sonata-caption` | **开 goal**、算计划图（deps/owner/ready/inFlight）、列/恢复台账、派生阶段、装系统分段 | 定判据、写计划、改代码、判断门禁红在哪 | 台账 `docs/caption/<slug>.md` | **从台账读**：阶段、进度、在飞、可派、派工表、门禁 | 没有 goal 服务→靠台账跑完并说明 |
 | `/sonata-product` | 建目录、算批次模板、列已有底图 | 场景枚举与取舍 | `docs/design/` 下的文档 | 从文档读章节完成度 | 只出骨架 |
-| `/pua` | 无产物：注入一段纪律 | 遵守它 | 无 | 无 | — |
+| `/sonata-pua` | 无产物：注入一段纪律 | 遵守它 | 无 | 无 | — |
 | `/sonata-status` | 读 journal + 台账 + 报告，算阶段与下一步 | 无 | 一段派生答案 | 自己 | 报"没有记录" |
 | `/sonata-cancel` | 中断运行槽、改 journal 状态 | 无 | journal 状态 | journal | 说明没有可取消的 |
 

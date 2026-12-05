@@ -1,6 +1,6 @@
 # @morning-start/dsh-sonata
 
-DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/sonata-caption`、`/sonata-product` 与 `/pua` 不 spawn，它们把文本注入当前会话。
+DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/sonata-caption`、`/sonata-product` 与 `/sonata-pua` 不 spawn，它们把文本注入当前会话。
 
 ```text
 /sonata-review     审查改动，默认出报告并修复发现的问题（加 report 只出报告）
@@ -9,7 +9,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 /sonata-audit      审计现有能力：从真实入口追到存储，标出通/半/假/断/无（只读）
 /sonata-caption    把难任务装进 caption 循环：一步一验，过程落成台账
 /sonata-product     场景驱动的需求分析：四张底图、场景卡、批次方案，出文档等人批
-/pua             给当前会话装上 PUA 协议：失败换方法、完成要证据
+/sonata-pua             给当前会话装上 PUA 协议：失败换方法、完成要证据
 /sonata-status     查看状态或最近一次结果
 /sonata-cancel     取消运行中的任务
 ```
@@ -50,7 +50,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 | `/sonata-spec` | 把需求写成规格改动：proposal + delta + design + tasks | **持续**，多轮问清 | 读到 `docs/spec/specs/` 的现状 → 写 `docs/spec/changes/<id>/` 四份 → 人批；delta 只三态 ADDED/MODIFIED/REMOVED | 只写 `docs/spec/` |
 | `/sonata-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：方案 → **人批** → goal → 拆小任务 → 逐项推进 → 渐进更新 → 到完成 | 是，按方案 |
 | `/sonata-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
-| `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
+| `/sonata-pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
 | `/sonata-status` | 查询：干到哪了 | 只读 | 无 | 否 |
 | `/sonata-cancel` | 中断：停掉正在跑的 | 只读 | 无 | 否 |
 
@@ -434,14 +434,14 @@ docs/spec/
 
 ## PUA 协议
 
-`/pua [风味]` 把一套「不许敷衍」的协议装进当前会话：
+`/sonata-pua [风味]` 把一套「不许敷衍」的协议装进当前会话：
 
 - **三条红线**：说完成要给出命令和输出；归因（环境、权限、用户）先验证；五步没走完不许说「做不到」。
 - **压力升级 L0–L4**：同类尝试失败两次换方法，四次走 7 点清单，五次以上停下仪表化、二分定位。
 - **五步排查**：逐字读错误 → 复现并缩小 → 三个假设各配一个检查 → 换方法 → 贴出验证命令和输出。
 - **冰山法则**：修一个 bug 要检查同类，一个问题进、一类问题出。
 
-`/pua` 默认阿里风味，`/pua huawei`、`/pua musk`、`/pua jobs` 等换风味，`/pua list` 列出全部。风味只决定语气，规则不变——协议在 [agents/pua/AGENT.md](agents/pua/AGENT.md)，话术与方法论在 [references/flavors.md](agents/pua/references/flavors.md)。
+`/sonata-pua` 默认阿里风味，`/sonata-pua huawei`、`/sonata-pua musk`、`/sonata-pua jobs` 等换风味，`/sonata-pua list` 列出全部。风味只决定语气，规则不变——协议在 [agents/pua/AGENT.md](agents/pua/AGENT.md)，话术与方法论在 [references/flavors.md](agents/pua/references/flavors.md)。
 
 它不 spawn、也不改文件：只是把协议作为一条消息注入当前会话，之后每一步由模型自己遵守。协议里明确禁止为了让门禁变绿而删断言、跳过检查，或去读隐藏的答案。
 
@@ -487,9 +487,9 @@ node evals/score.mjs --case 01-null-header --report tmp/eval/01/with/report.txt
 - **skill `scenario-driven-product-design`**（本机 skill，作者自有，无上游许可）
   - 借鉴：能力五态、三遍审计与证据等级、四张底图、场景卡十项与边界八问、两套排序、批 0 门禁四件套，以及文档编号习惯。`/sonata-audit` 与 `/sonata-product` 的 `references/` 每份文件头都标了 `Source:`。
   - 改动：原文 31841 字符不能直接进 persona（上限 12000），所以按插件的分层重组：核心进 `AGENT.md`，深表进 `references/`，并补了三份插件自己的材料（追链、五态边界、交付编号）。协议本身只剩一份在维护，原 skill 不再作为触发入口。
-- **[tanweai/pua](https://github.com/tanweai/pua)**（MIT）与 **[MichengAI/dsh-pua](https://github.com/MichengAI/dsh-pua)**（Apache-2.0）
+- **[tanweai/sonata-pua](https://github.com/tanweai/sonata-pua)**（MIT）与 **[MichengAI/dsh-pua](https://github.com/MichengAI/dsh-pua)**（Apache-2.0）
   - 借鉴：三条红线、L0–L4 压力升级、五步排查与 7 点清单、冰山法则，以及 14 种大厂风味的话术（本仓库收录 8 种，见 [references/flavors.md](agents/pua/references/flavors.md)）。
-  - 简化：dsh-pua 有设置面板、会话开关、Loop 与防作弊门；这里只保留 `/pua [风味]` 一条命令——注入协议，不维护会话状态。
+  - 简化：dsh-pua 有设置面板、会话开关、Loop 与防作弊门；这里只保留 `/sonata-pua [风味]` 一条命令——注入协议，不维护会话状态。
 
 没有复制它们的代码：借鉴的是结构与交互，persona、报告格式、评测流程都是本仓库自己的。
 
@@ -519,7 +519,7 @@ plugin_manager { action: "install_bundle", target: "<本目录绝对路径>" }
 
 ## 限制
 
-- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/sonata-caption`、`/sonata-product` 与 `/pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
+- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/sonata-caption`、`/sonata-product` 与 `/sonata-pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
 - `/sonata-review` 默认**会改文件**：先报告再修，修完必须跑门禁，变红就回退那一处。第一次用建议先跑 `/sonata-review report` 看它报什么。
 - `/sonata-simplify`、`/sonata-scrub` 默认直接改；加 `report` 只出计划。执行时会沿用上一份已批准的 `report`（`planMaxAgeMinutes` 内有效）。
 - `/sonata-audit` 只读，没有 apply，也没有 `report` 开关。它读的是整棵树，**推荐加 `sub`**——那份读取成本不该压在你自己会话的上下文里。没跑过真实入口的能力只能标「未确认」，所以界面类能力要人自己点一遍再落结论。

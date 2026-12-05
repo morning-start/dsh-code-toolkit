@@ -583,7 +583,7 @@ export function apply(ctx, config = {}) {
         .replace('{dir}', designDirectory(agent?.session?.header?.cwd)),
     }, host),
     new SessionCommand({
-      name: 'pua',
+      name: 'sonata-pua',
       kind: 'inject',
       descriptionKey: 'cmd.pua',
       hintKey: 'hint.pua',
@@ -667,7 +667,7 @@ export const SURFACE = {
   'sonata-spec': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/spec/**'], spawns: false, skills: [] },
   'sonata-product': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/design/**'], spawns: false, skills: ['ui-design'] },
   'sonata-caption': { tools: ['read', 'grep', 'glob', 'bash', 'write', 'subagent', 'wait_agent', 'todo_write'], writes: ['<cwd>/**'], spawns: true, skills: [] },
-  pua: { tools: [], writes: [], spawns: false, skills: [] },
+  'sonata-pua': { tools: [], writes: [], spawns: false, skills: [] },
   'sonata-status': { tools: [], writes: [], spawns: false, skills: [] },
   'sonata-cancel': { tools: [], writes: [], spawns: false, skills: [] },
 }

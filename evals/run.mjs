@@ -645,7 +645,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'pua,sonata-ask,sonata-audit,sonata-cancel,sonata-caption,sonata-merge,sonata-product,sonata-review,sonata-scrub,sonata-simplify,sonata-spec,sonata-status',
+    'sonata-ask,sonata-audit,sonata-cancel,sonata-caption,sonata-merge,sonata-product,sonata-pua,sonata-review,sonata-scrub,sonata-simplify,sonata-spec,sonata-status',
     'registered commands',
   )
   for (const definition of registered) {
@@ -2160,7 +2160,7 @@ function puaDefinition() {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, {})
-  return registered.find((definition) => definition.name === 'pua')
+  return registered.find((definition) => definition.name === 'sonata-pua')
 }
 
 await testAsync('pua: list names the flavors without steering anything', async () => {

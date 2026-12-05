@@ -4,7 +4,7 @@
 
 ## 这个项目是什么
 
-DeepSeek Harness 插件，提供十条命令：`/sonata-review`（审查并修复发现的问题，`report` 只出报告）、`/sonata-simplify`（精炼，默认直接改）、`/sonata-scrub`（找密钥、账号、本机路径，默认直接改）、`/sonata-audit`（能力五态审计，只读）、`/sonata-merge`（以分叉点为基线分析一次多人合并，只出方案）、`/sonata-ask`（旁路只读问答，独立子代理，不打断主任务）、`/sonata-spec`（把需求写成规格改动：proposal + delta + design + tasks）、`/sonata-caption`（把难任务装进显式循环，过程落成台账）、`/sonata-product`（场景驱动的需求分析，出文档等人批）和 `/pua`（把「失败换方法、完成要证据」的协议注入当前会话）。三件检查默认把任务交给**当前会话**，加 `sub` 才换成**独立上下文的原生 spawn agent**，加 `report` 只出报告不写盘。
+DeepSeek Harness 插件，提供十条命令：`/sonata-review`（审查并修复发现的问题，`report` 只出报告）、`/sonata-simplify`（精炼，默认直接改）、`/sonata-scrub`（找密钥、账号、本机路径，默认直接改）、`/sonata-audit`（能力五态审计，只读）、`/sonata-merge`（以分叉点为基线分析一次多人合并，只出方案）、`/sonata-ask`（旁路只读问答，独立子代理，不打断主任务）、`/sonata-spec`（把需求写成规格改动：proposal + delta + design + tasks）、`/sonata-caption`（把难任务装进显式循环，过程落成台账）、`/sonata-product`（场景驱动的需求分析，出文档等人批）和 `/sonata-pua`（把「失败换方法、完成要证据」的协议注入当前会话）。三件检查默认把任务交给**当前会话**，加 `sub` 才换成**独立上下文的原生 spawn agent**，加 `report` 只出报告不写盘。
 
 ## 每条命令的特性
 
@@ -21,7 +21,7 @@ DeepSeek Harness 插件，提供十条命令：`/sonata-review`（审查并修�
 | `/sonata-spec` | 把一件已决定的事写成可验收的改动，等人批 | 一次性，多轮澄清 | 读 `docs/spec/specs/` 现状 → 写 `docs/spec/changes/<id>/` 四份文件；delta 三态，change-id 由模型起。**不做取舍、不排优先级**（那是 `/sonata-product`）。`verify <id>` 逐条核对代码，`archive <id>` 合并归档——两者先跑 `src/spec-check.js` 的形状校验 | 只写 `docs/spec/` |
 | `/sonata-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：**推目标/判据/计划清单** → **人审** → 逐项执行并原地改清单 → 测试 → 人确认 → 改文档（或改文档流程） | 是，按方案 |
 | `/sonata-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案，执行交 `/sonata-caption`。**不写 Requirement/Scenario**（那是 `/sonata-spec`） | 只写 `docs/design/`，不写代码 |
-| `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
+| `/sonata-pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
 | `/sonata-status` | 查询：干到哪了 | 只读 | 无 | 否 |
 | `/sonata-cancel` | 中断：停掉正在跑的 | 只读 | 无 | 否 |
 

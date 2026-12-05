@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — 2026-12-06
+
+- **`/pua` is now `/sonata-pua`.** 1.0.0 left it unprefixed on the theory that a protocol is not a
+  movement; in practice an unprefixed command is the one you cannot find by typing the prefix, and
+  that cost more than the classification was worth. It is still **调音**, not a 乐章 — the class
+  distinction stays in `docs/identity.md`, only the spelling changed.
+- 169 checks.
+
 ## 1.0.0 — 2026-12-05
 
 **BREAKING: the project is now `sonata`.**
