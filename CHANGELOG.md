@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.35.1 — 2026-12-05
+
+- **A second `/code-caption` now re-targets the session's goal instead of silently running without
+  one.** `ctx.goals.create` refuses while a goal is unfinished (`GOAL_ALREADY_EXISTS`), and the
+  plugin used to read "a goal exists" as "use that one" — so the second run in a session worked
+  toward the *first* run's objective, or toward nothing at all. Now: no goal → create; a complete
+  goal → create a new one; an open goal → `goals.edit` swaps the objective and the round cap, so one
+  session still has exactly one goal and it belongs to the latest run. A paused or blocked goal is
+  resumed first, and each mutation feeds its new revision into the next.
+  - The receipt says which happened (`已替你在本会话开目标` vs `已把本会话的目标换成这次的`), because
+    "replaced" and "created" fail differently: a replaced goal keeps the old run's history.
+  - `agents/caption/references/loop.md` now says a re-pointed goal does not merge two tasks, and
+    `get_goal` before stage 2 is how you notice the objective moved.
+- 168 checks.
+
 ## 0.35.0 — 2026-12-05
 
 - **Three shared notes, borrowed from [pstack](https://github.com/cursor/plugins/tree/main/pstack)

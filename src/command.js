@@ -115,7 +115,9 @@ export class SessionCommand {
     // The suffix is the only way the person can see which carrier the session actually got:
     // a host without the service falls back to the message alone, silently otherwise.
     const carrier = noteInstalled ? t('cmd.systemNoteOn') : ''
-    const goal = goalOpened ? t('cmd.goalOpened').replace('{rounds}', String(host.goalRounds)) : ''
+    const goal = goalOpened
+      ? t(goalOpened === 'replaced' ? 'cmd.goalReplaced' : 'cmd.goalOpened').replace('{rounds}', String(host.goalRounds))
+      : ''
     return {
       kind: 'success',
       text: (installed ? spec.receipt(rawInput, t, true, agent) : spec.receipt(rawInput, t, false, agent)) + carrier + goal,
@@ -129,6 +131,11 @@ export class SessionCommand {
    * `user`, and this plugin's deliveries carry the plugin's own kind. The service has no such
    * guard, and the authority is the person's command — the same authority that lets this shell
    * register the command at all. A failure is not fatal: the ledger still carries the run.
+   *
+   * A goal that is still open is **re-targeted, not ignored**: the service refuses a second goal
+   * while one is unfinished, so "already has a goal" used to mean the second `/code-caption` ran
+   * with no goal of its own. Editing the objective keeps one target per session, which is what the
+   * service is protecting, and still makes it the latest run's target.
    */
   armGoal(agent, { rawInput }) {
     const { spec, host } = this
@@ -136,13 +143,25 @@ export class SessionCommand {
     const goals = host.goals
     if (typeof goals?.create !== 'function') return false
     try {
-      // One goal per session: the service throws on a second one, and an existing goal is a
-      // reason to continue it, not to replace it.
-      if (goals.get?.(agent)) return false
       const objective = spec.goalObjective({ rawInput, agent })
       if (!objective) return false
-      goals.create(agent, { objective, maxGoalRounds: host.goalRounds })
-      return true
+      const current = goals.get?.(agent)
+      if (!current) {
+        goals.create(agent, { objective, maxGoalRounds: host.goalRounds })
+        return 'created'
+      }
+      if (current.phase === 'complete') {
+        goals.create(agent, { objective, maxGoalRounds: host.goalRounds })
+        return 'created'
+      }
+      // A paused or blocked goal has to be active again before it is edited; both mutations bump
+      // the revision, so each call takes the view the previous one returned.
+      let view = current
+      if (view.phase !== 'active' && typeof goals.resume === 'function') {
+        view = goals.resume(agent, { id: current.id, revision: current.revision })
+      }
+      goals.edit(agent, { id: view.id, revision: view.revision }, { objective, maxGoalRounds: host.goalRounds })
+      return 'replaced'
     } catch {
       return false
     }

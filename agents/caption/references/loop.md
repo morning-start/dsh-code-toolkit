@@ -154,3 +154,13 @@ not done because the remaining work is invisible.
 
 Twelve cross-cutting rules — prove it works, subtract first, root cause, boundary, attack the
 premise — are in `../../../shared/principles.md`. One page; worth reading when a step is not paying.
+## One goal per session — and it points at the latest run
+
+The service refuses a second goal while one is unfinished, so a second `/code-caption` in the same
+session **re-points** the existing goal at the new task (objective and round cap edited, same goal
+id). Two consequences worth knowing:
+
+- `get_goal` before stage 2 is not optional: the objective you see is the current one, and it may
+  have changed since you last read it.
+- The previous run's ledger is still authoritative for that run. A re-pointed goal does not merge
+  the two tasks; if the old plan is unfinished, either finish it or say you are dropping it.

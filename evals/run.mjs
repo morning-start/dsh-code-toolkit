@@ -1351,10 +1351,32 @@ await testAsync('caption: the command opens the goal the model is not allowed to
   assertEqual(created[0].maxGoalRounds, 8, 'continuation rounds are capped by default')
   assert(first.text.includes('开目标'), `the receipt says the goal was opened: ${first.text}`)
 
-  // One goal per session: an existing one is continued, never replaced.
-  goals.get = () => ({ id: 'goal-1' })
-  await definition.handler({ agent, rawInput: 'make the import work' })
+  // One goal per session, but it must point at the LATEST run: the service refuses a second
+  // goal while one is unfinished, so "already has one" has to mean re-target, not ignore.
+  const edited = []
+  goals.edit = (agent, ref, request) => {
+    edited.push({ ref, request })
+    return { id: 'goal-1', revision: (ref.revision ?? 1) + 1, phase: 'active' }
+  }
+  goals.get = () => ({ id: 'goal-1', revision: 3, phase: 'active' })
+  const second = await definition.handler({ agent, rawInput: 'make the import work' })
   assertEqual(created.length, 1, 'a session that already has a goal gets no second one')
+  assertEqual(edited.length, 1, 'the existing goal is edited instead')
+  assert(edited[0].request.objective.includes('make the import work'), 'the objective is re-targeted')
+  assertEqual(edited[0].ref.revision, 3, 'the edit carries the revision it expects')
+  assert(second.text.includes('换成这次的'), `the receipt says the target moved: ${second.text}`)
+
+  // A paused goal is resumed first, then edited with the revision the resume returned.
+  const resumed = []
+  goals.resume = (agent, ref) => {
+    resumed.push(ref)
+    return { id: 'goal-1', revision: ref.revision + 1, phase: 'active' }
+  }
+  goals.get = () => ({ id: 'goal-1', revision: 5, phase: 'paused' })
+  const thirdRun = await definition.handler({ agent, rawInput: 'make the third work' })
+  assertEqual(resumed.length, 1, 'a paused goal is resumed before the edit')
+  assertEqual(edited.at(-1).ref.revision, 6, 'the edit uses the revision resume returned')
+  assert(thirdRun.text.includes('换成这次的'), 'the receipt still reports the replacement')
 
   // A host without the service still works, and does not claim a goal it never opened.
   const bare = []
