@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.34.0 — 2026-12-05
+
+- **`/code-spec` closes the loop: `verify` and `archive`.** Writing the change was only half of
+  what OpenSpec does; the pieces that keep a spec tree honest are the ones after it.
+  - **`/code-spec verify <id>`** — for every scenario in the delta, does the code actually hold it?
+    The model reports `holds` / `partial` / `cannot tell` with a `file:line` it read, or the reason
+    nothing in this tree can prove it. This is the step the loop would otherwise skip: the spec is
+    written, the build is done, and nobody re-reads the acceptance criteria.
+  - **`/code-spec archive <id>`** — merge the delta into `docs/spec/specs/`, move the folder to
+    `changes/archive/<date>-<id>/`. **No model**: `mergeDelta` is a pure function, `archiveChange`
+    does the file work, and a MODIFIED/REMOVED requirement the base does not have is a problem
+    rather than a silent append. The `<!-- was: ... -->` note is dropped on the way in — it is a
+    review aid for the delta, and a dangling reference once merged.
+  - **A deterministic shape check** (`src/spec-check.js`), ported from OpenSpec's `validate`: the
+    four files exist, every requirement has a scenario, every scenario has `WHEN`/`THEN`, MODIFIED
+    carries the text it replaces, ADDED does not duplicate a base requirement, no name is defined
+    twice. Both sub-words run it first and refuse to touch anything when it fails — a model
+    checking its own output is the least reliable way to enforce exactly these rules.
+- 166 checks.
+
 ## 0.33.0 — 2026-12-05
 
 - **`/code-spec`: a request becomes a reviewable change before any code exists.** The method is

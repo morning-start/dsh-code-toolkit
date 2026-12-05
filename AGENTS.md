@@ -18,7 +18,7 @@ DeepSeek Harness 插件，提供十条命令：`/code-review`（审查并修复�
 | `/code-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line` + `limitations`，没有 apply 路径 | **否** |
 | `/code-merge` | 一次判断：这次合并要不要人定，定哪几处 | 一次性，只读 | 分叉点 → 两侧意图 → 共享文件 base 行号求交 → 方案；冲突集由插件算，模型只判意图 | **否** |
 | `/code-ask` | 旁路：主任务跑着时问一句 | 一次性，只读 | 独立子代理 + 工具白名单（`allow: read/grep/glob`，无 shell），只回结论、不进主会话上下文 | **否** |
-| `/code-spec` | 把一件已决定的事写成可验收的改动，等人批 | 一次性，多轮澄清 | 读 `docs/spec/specs/` 现状 → 写 `docs/spec/changes/<id>/` 四份文件；delta 三态，change-id 由模型起。**不做取舍、不排优先级**（那是 `/code-product`） | 只写 `docs/spec/` |
+| `/code-spec` | 把一件已决定的事写成可验收的改动，等人批 | 一次性，多轮澄清 | 读 `docs/spec/specs/` 现状 → 写 `docs/spec/changes/<id>/` 四份文件；delta 三态，change-id 由模型起。**不做取舍、不排优先级**（那是 `/code-product`）。`verify <id>` 逐条核对代码，`archive <id>` 合并归档——两者先跑 `src/spec-check.js` 的形状校验 | 只写 `docs/spec/` |
 | `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：**推目标/判据/计划清单** → **人审** → 逐项执行并原地改清单 → 测试 → 人确认 → 改文档（或改文档流程） | 是，按方案 |
 | `/code-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案，执行交 `/code-caption`。**不写 Requirement/Scenario**（那是 `/code-spec`） | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
@@ -175,7 +175,7 @@ evals/cases/<NN>-<slug>/
 ## 常用命令
 
 ```powershell
-npm test                                   # 确定性测试（162 项，不需要模型）
+npm test                                   # 确定性测试（166 项，不需要模型）
 node evals/run.mjs --verbose               # 同上，逐项打印
 node .agents/skills/agent-creator/scripts/role-report.mjs   # 各角色人格的长度/余量/孤儿引用
 node evals/case-setup.mjs --case 03-shared-retry-counter --out tmp/eval/03

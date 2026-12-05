@@ -12,6 +12,43 @@ export function specDirectory(cwd) {
 const DEFAULT_TASK = 'no need was given with the command: ask which behaviour the change should establish, in one sentence, and stop. Do not invent a need to have something to write.'
 
 /**
+ * The verification protocol: after code exists, does every scenario in the delta actually hold?
+ *
+ * This is the step both sides of the loop would otherwise skip — the spec was written, the build
+ * was completed, and nobody ever re-read the acceptance criteria against the tree.
+ */
+export function buildVerifyText({ id, directory, personaDirectory, persona, language }) {
+  return [
+    '# Verify one change against its delta',
+    '',
+    `Change: ${id}`,
+    `Read ${directory}/changes/${id}/specs/ — every requirement and scenario in it.`,
+    '',
+    'For each scenario, decide from the code whether it holds: **holds**, **partial**, or **cannot',
+    'tell**. Evidence is a `file:line` you read, or the reason nothing can prove it (the behaviour',
+    'lives in a system this tree does not contain, the scenario needs runtime data, the code has no',
+    'such branch). Never mark a scenario that you did not trace as held.',
+    '',
+    'Output one table, then one line per gap:',
+    '',
+    '| requirement | scenario | verdict | evidence |',
+    '| --- | --- | --- | --- |',
+    '',
+    'Then: `summary: <n> hold, <n> partial, <n> cannot tell`. If every scenario holds, say so in',
+    'that line and stop. If any does not, list what would make it hold — one line each, no plan,',
+    'no code: the person decides whether that is a fix or a spec change.',
+    '',
+    `Reference directory: ${personaDirectory}`,
+    '',
+    persona,
+    '',
+    language,
+  ]
+    .filter((line) => line !== '')
+    .join('\n')
+}
+
+/**
  * The injected protocol.
  *
  * The change id is deliberately the model's to choose: the person describes the need, not the

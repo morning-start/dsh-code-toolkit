@@ -7,7 +7,8 @@ import { sessionKey } from './src/identity.js'
 import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
-import { buildSpecText, specDirectory } from './src/spec.js'
+import { buildSpecText, buildVerifyText, specDirectory } from './src/spec.js'
+import { archiveChange, checkChange } from './src/spec-check.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/product.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
@@ -367,16 +368,62 @@ export function apply(ctx, config = {}) {
       persona: personas.spec,
       // The change id is the model's: the person describes the need. The receipt names the tree so
       // the folder it chose can be found, and the reply has to name the id it picked.
-      buildText: ({ rawInput, agent, locale, host, installed }) => buildSpecText({
-        task: String(rawInput ?? '').trim(),
-        directory: specDirectory(agent.session?.header?.cwd),
-        personaDirectory: personas.spec.directory,
-        persona: personas.spec.text,
-        installed,
-        language: outputLanguage(locale),
-      }),
+      buildText: ({ rawInput, agent, locale, host, installed }) => {
+        const cwd = agent.session?.header?.cwd
+        const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
+        // `verify` is the closing half of the loop: after the code exists, does every scenario
+        // still hold? It reads the delta, so it needs the id, not a need.
+        if (word === 'verify') {
+          return buildVerifyText({
+            id,
+            directory: specDirectory(cwd),
+            personaDirectory: personas.spec.directory,
+            persona: personas.spec.text,
+            language: outputLanguage(locale),
+          })
+        }
+        return buildSpecText({
+          task: String(rawInput ?? '').trim(),
+          directory: specDirectory(cwd),
+          personaDirectory: personas.spec.directory,
+          persona: personas.spec.text,
+          installed,
+          language: outputLanguage(locale),
+        })
+      },
       receipt: (rawInput, t, installed, agent) => t(installed ? 'spec.reinstalled' : 'spec.installed')
         .replace('{dir}', specDirectory(agent?.session?.header?.cwd)),
+      /**
+       * `archive <id>` is pure shape work: merge the delta into the base specs, then move the
+       * folder. No model — a model merging a delta is a model deciding which requirement it
+       * meant, and the check has already run before anything is written.
+       */
+      early: (rawInput, t, context) => {
+        const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
+        if (word !== 'archive') return undefined
+        if (!id) return { kind: 'error', text: t('spec.needId') }
+        const root = specDirectory(context.agent?.session?.header?.cwd)
+        const check = checkChange(root, id)
+        if (!check.ok) {
+          return { kind: 'error', text: t('spec.checkProblems').replace('{problems}', check.problems.join('\n- ')) }
+        }
+        const result = archiveChange(root, id)
+        if (!result.ok) {
+          return { kind: 'error', text: t('spec.archiveProblems').replace('{problems}', result.problems.join('\n- ')) }
+        }
+        return {
+          kind: 'success',
+          text: t('spec.archived')
+            .replace('{id}', id)
+            .replace('{files}', result.written.join(', '))
+            .replace('{dir}', result.movedTo),
+        }
+      },
+      validate: (rawInput, t) => {
+        const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
+        if ((word === 'verify' || word === 'archive') && !id) return t('spec.needId')
+        return undefined
+      },
     }, host),
     new SessionCommand({
       name: 'code-caption',

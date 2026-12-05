@@ -25,6 +25,7 @@ import { resolveDesignInput, tierBrief } from '../src/product.js'
 import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
 import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
+import { archiveChange, checkChange } from '../src/spec-check.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
 
@@ -1818,6 +1819,101 @@ test('product: the protocol refuses the wrong task and hands execution away', ()
   ]) {
     assert(text.includes(marker), `the design protocol is missing: ${marker}`)
   }
+})
+
+test('spec: the shape check catches what a model would miss', () => {
+  const root = join(ROOT, 'tmp', 'spec-check')
+  rmSync(root, { recursive: true, force: true })
+  mkdirSync(join(root, 'specs'), { recursive: true })
+  writeFileSync(
+    join(root, 'specs', 'review.md'),
+    '### Requirement: Review flag\nThe system SHALL expose whether reviewed.\n\n#### Scenario: Unreviewed\n- **WHEN** never marked\n- **THEN** reads false\n',
+  )
+  const change = join(root, 'changes', 'review-mark')
+  mkdirSync(join(change, 'specs'), { recursive: true })
+  for (const [name, body] of [['proposal.md', '# Why\nbecause\n'], ['design.md', '# Design\napproach\n'], ['tasks.md', '- [ ] one\n']]) {
+    writeFileSync(join(change, name), body)
+  }
+
+  // A second ADDED of a requirement the base already has, with no scenario at all.
+  writeFileSync(
+    join(change, 'specs', 'review.md'),
+    '## ADDED Requirements\n\n### Requirement: Review flag\nThe system SHALL do it.\n',
+  )
+  const bad = checkChange(root, 'review-mark')
+  assert(!bad.ok, 'a duplicate ADDED with no scenario fails')
+  assert(bad.problems.some((p) => p.includes('already exists')), `duplicate reported: ${bad.problems.join(' | ')}`)
+  assert(bad.problems.some((p) => p.includes('no scenario')), 'missing scenario reported')
+
+  // MODIFIED without the text it replaces.
+  writeFileSync(
+    join(change, 'specs', 'review.md'),
+    '## MODIFIED Requirements\n\n### Requirement: Review flag\nThe system SHALL expose who reviewed.\n\n#### Scenario: Reviewed\n- **WHEN** marked\n- **THEN** reports the reviewer\n',
+  )
+  const noWas = checkChange(root, 'review-mark')
+  assert(noWas.problems.some((p) => p.includes('MODIFIED without')), `missing was-text reported: ${noWas.problems.join(' | ')}`)
+
+  // The same change, written properly, passes.
+  writeFileSync(
+    join(change, 'specs', 'review.md'),
+    '## MODIFIED Requirements\n\n### Requirement: Review flag\nThe system SHALL expose who reviewed.\n\n<!-- was: The system SHALL expose whether reviewed. -->\n\n#### Scenario: Reviewed\n- **WHEN** marked\n- **THEN** reports the reviewer\n',
+  )
+  const good = checkChange(root, 'review-mark')
+  assertEqual(good.problems.length, 0, `the good delta passes: ${good.problems.join(' | ')}`)
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('spec: archiving merges the delta, drops the old wording, and moves the folder', () => {
+  const root = join(ROOT, 'tmp', 'spec-archive')
+  rmSync(root, { recursive: true, force: true })
+  mkdirSync(join(root, 'specs'), { recursive: true })
+  writeFileSync(
+    join(root, 'specs', 'review.md'),
+    '### Requirement: Review flag\nThe system SHALL expose whether reviewed.\n\n#### Scenario: Unreviewed\n- **WHEN** never marked\n- **THEN** reads false\n',
+  )
+  const change = join(root, 'changes', 'review-mark')
+  mkdirSync(join(change, 'specs'), { recursive: true })
+  for (const [name, body] of [['proposal.md', '# Why\nbecause\n'], ['design.md', '# Design\napproach\n'], ['tasks.md', '- [ ] one\n']]) {
+    writeFileSync(join(change, name), body)
+  }
+  writeFileSync(
+    join(change, 'specs', 'review.md'),
+    '## MODIFIED Requirements\n\n### Requirement: Review flag\nThe system SHALL expose who reviewed.\n\n<!-- was: The system SHALL expose whether reviewed. -->\n\n#### Scenario: Reviewed\n- **WHEN** marked\n- **THEN** reports the reviewer\n\n## ADDED Requirements\n\n### Requirement: Review mark\nThe system SHALL record the reviewer.\n\n#### Scenario: Mark\n- **WHEN** marked\n- **THEN** who and when are recorded\n',
+  )
+
+  const result = archiveChange(root, 'review-mark', '2026-12-05')
+  assert(result.ok, `archive succeeded: ${(result.problems ?? []).join(' | ')}`)
+  const base = readFileSync(join(root, 'specs', 'review.md'), 'utf8')
+  assert(base.includes('who reviewed'), 'the modified requirement landed')
+  assert(!base.includes('whether reviewed'), 'the replaced wording is gone')
+  assert(!base.includes('<!-- was:'), 'the review note does not survive into the spec')
+  assert(base.includes('Review mark'), 'the added requirement landed')
+  assert(existsSync(join(root, 'changes', 'archive', '2026-12-05-review-mark')), 'the folder moved under archive')
+  assert(!existsSync(join(root, 'changes', 'review-mark')), 'it is no longer an in-flight change')
+  rmSync(root, { recursive: true, force: true })
+})
+
+await testAsync('spec: verify and archive are sub-words, and archive needs an id', async () => {
+  const registered = []
+  apply({
+    effect: () => () => {},
+    get: () => undefined,
+    on: () => () => {},
+    commands: { register: (definition) => registered.push(definition) },
+  }, { reportDirectory: join(ROOT, 'tmp', 'spec-def') })
+  const definition = registered.find((entry) => entry.name === 'code-spec')
+  const steered = []
+  const agent = { session: { header: { cwd: ROOT } }, steer: (message) => steered.push(message) }
+
+  const verify = await definition.handler({ agent, rawInput: 'verify review-mark' })
+  const delivered = steered.at(-1)?.content?.[0]?.text ?? ''
+  assert(delivered.includes('review-mark'), 'verify names the change it checks')
+  assert(delivered.includes('file:line'), 'verify asks for evidence, not an opinion')
+  assertEqual(verify.kind, 'success', 'the receipt is returned while the protocol is steered')
+
+  const missing = await definition.handler({ agent, rawInput: 'archive' })
+  assertEqual(missing.kind, 'error', 'archive without an id is refused')
+  rmSync(join(ROOT, 'tmp', 'spec-def'), { recursive: true, force: true })
 })
 
 test('spec and product refuse each other\'s job', () => {
