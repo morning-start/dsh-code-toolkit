@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Project checks for @morning-start/dsh-code-toolkit. Run them with the dsh_project_check tool, or with scripts/check-project.mjs from dsh-plugin-creator.",
+  "description": "Project checks for @morning-start/dsh-sonata. Run them with the dsh_project_check tool, or with scripts/check-project.mjs from dsh-plugin-creator.",
   "rules": [
     {
       "id": "docs:links",

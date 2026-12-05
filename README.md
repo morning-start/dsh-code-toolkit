@@ -1,32 +1,32 @@
-# @morning-start/dsh-code-toolkit
+# @morning-start/dsh-sonata
 
-DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/code-caption`、`/code-product` 与 `/pua` 不 spawn，它们把文本注入当前会话。
+DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/sonata-caption`、`/sonata-product` 与 `/pua` 不 spawn，它们把文本注入当前会话。
 
 ```text
-/code-review     审查改动，默认出报告并修复发现的问题（加 report 只出报告）
-/code-simplify   简化代码，功能逐位不变（默认直接改，加 report 只出计划）
-/code-scrub      清理隐私信息：密钥、密码、账号、本机路径（默认直接改，加 report 只出报告）
-/code-audit      审计现有能力：从真实入口追到存储，标出通/半/假/断/无（只读）
-/code-caption    把难任务装进 caption 循环：一步一验，过程落成台账
-/code-product     场景驱动的需求分析：四张底图、场景卡、批次方案，出文档等人批
+/sonata-review     审查改动，默认出报告并修复发现的问题（加 report 只出报告）
+/sonata-simplify   简化代码，功能逐位不变（默认直接改，加 report 只出计划）
+/sonata-scrub      清理隐私信息：密钥、密码、账号、本机路径（默认直接改，加 report 只出报告）
+/sonata-audit      审计现有能力：从真实入口追到存储，标出通/半/假/断/无（只读）
+/sonata-caption    把难任务装进 caption 循环：一步一验，过程落成台账
+/sonata-product     场景驱动的需求分析：四张底图、场景卡、批次方案，出文档等人批
 /pua             给当前会话装上 PUA 协议：失败换方法、完成要证据
-/code-status     查看状态或最近一次结果
-/code-cancel     取消运行中的任务
+/sonata-status     查看状态或最近一次结果
+/sonata-cancel     取消运行中的任务
 ```
 
-不带参数就按每条命令的默认跑：审查看**未提交的改动**（都提交了就看当前分支相对基线的改动，没有基线就看最近 5 个提交）并**修复发现的问题**，精炼与清理看**整个项目并直接改**，审计**只看不写**，caption 继续当前任务，`/code-product` 按半天深度设计当前项目，pua 用阿里风味——不弹任何选择框。回执会写明这次落在哪个范围、交给了谁、会不会改文件。要收窄或换行为，一行写清：
+不带参数就按每条命令的默认跑：审查看**未提交的改动**（都提交了就看当前分支相对基线的改动，没有基线就看最近 5 个提交）并**修复发现的问题**，精炼与清理看**整个项目并直接改**，审计**只看不写**，caption 继续当前任务，`/sonata-product` 按半天深度设计当前项目，pua 用阿里风味——不弹任何选择框。回执会写明这次落在哪个范围、交给了谁、会不会改文件。要收窄或换行为，一行写清：
 
 ```text
-/code-review --branch develop
-/code-review report
-/code-review sub --commit 1a2b3c4
-/code-simplify --files src/app.js,src/util.js
-/code-simplify report
-/code-simplify sub report --branch main
-/code-audit sub
-/code-product quick 这个项目还缺什么
-/code-spec 用户要能把一批数据标记成已复核，导出里看得出哪些复核过
-/code-ask read_batch 到底筛不筛，还是整表拉回来？
+/sonata-review --branch develop
+/sonata-review report
+/sonata-review sub --commit 1a2b3c4
+/sonata-simplify --files src/app.js,src/util.js
+/sonata-simplify report
+/sonata-simplify sub report --branch main
+/sonata-audit sub
+/sonata-product quick 这个项目还缺什么
+/sonata-spec 用户要能把一批数据标记成已复核，导出里看得出哪些复核过
+/sonata-ask read_batch 到底筛不筛，还是整表拉回来？
 ```
 
 `sub` 交给子 agent，`report` 只出报告，`--branch <ref>` 换一个对比分支（默认基线分支，`--base` 同义）；位置随意，可叠加。默认直接改。
@@ -41,20 +41,20 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 
 | 命令 | 解决什么 | 生命周期 | 契约 | 能不能改文件 |
 | --- | --- | --- | --- | --- |
-| `/code-review` | 一次判断：这段改动有没有问题，并把它修掉 | 一次性 | 默认先报告再修（修完必须跑门禁），`report` 只出报告 | 是，默认改 |
-| `/code-simplify` | 一次改造：功能不变的前提下简化 | 一次性 | `report` 出方案 → 人看过 → 再跑一次执行 | 是，默认写 |
-| `/code-scrub` | 一次清理：找出并移除隐私信息 | 一次性 | 同上，报告默认脱敏 | 是，默认写 |
-| `/code-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line`，没有 apply 路径 | **否** |
-| `/code-merge` | 一次判断：这次合并到底要不要人来定，定哪几处 | 一次性，只读 | 分叉点基线 → 两侧意图 → 共享文件的 base 行号求交 → 方案；没有 apply 路径 | **否** |
-| `/code-ask` | 旁路：主任务跑着时问一句，不打断它 | 一次性，只读 | 独立子代理 + 工具白名单（`read`/`grep`/`glob`，无 shell），只回结论 | **否** |
-| `/code-spec` | 把需求写成规格改动：proposal + delta + design + tasks | **持续**，多轮问清 | 读到 `docs/spec/specs/` 的现状 → 写 `docs/spec/changes/<id>/` 四份 → 人批；delta 只三态 ADDED/MODIFIED/REMOVED | 只写 `docs/spec/` |
-| `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：方案 → **人批** → goal → 拆小任务 → 逐项推进 → 渐进更新 → 到完成 | 是，按方案 |
-| `/code-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
+| `/sonata-review` | 一次判断：这段改动有没有问题，并把它修掉 | 一次性 | 默认先报告再修（修完必须跑门禁），`report` 只出报告 | 是，默认改 |
+| `/sonata-simplify` | 一次改造：功能不变的前提下简化 | 一次性 | `report` 出方案 → 人看过 → 再跑一次执行 | 是，默认写 |
+| `/sonata-scrub` | 一次清理：找出并移除隐私信息 | 一次性 | 同上，报告默认脱敏 | 是，默认写 |
+| `/sonata-audit` | 一次判断：现有能力是「通」还是「看起来有」 | 一次性，只读 | 单段：五态表 + `file:line`，没有 apply 路径 | **否** |
+| `/sonata-merge` | 一次判断：这次合并到底要不要人来定，定哪几处 | 一次性，只读 | 分叉点基线 → 两侧意图 → 共享文件的 base 行号求交 → 方案；没有 apply 路径 | **否** |
+| `/sonata-ask` | 旁路：主任务跑着时问一句，不打断它 | 一次性，只读 | 独立子代理 + 工具白名单（`read`/`grep`/`glob`，无 shell），只回结论 | **否** |
+| `/sonata-spec` | 把需求写成规格改动：proposal + delta + design + tasks | **持续**，多轮问清 | 读到 `docs/spec/specs/` 的现状 → 写 `docs/spec/changes/<id>/` 四份 → 人批；delta 只三态 ADDED/MODIFIED/REMOVED | 只写 `docs/spec/` |
+| `/sonata-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：方案 → **人批** → goal → 拆小任务 → 逐项推进 → 渐进更新 → 到完成 | 是，按方案 |
+| `/sonata-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
-| `/code-status` | 查询：干到哪了 | 只读 | 无 | 否 |
-| `/code-cancel` | 中断：停掉正在跑的 | 只读 | 无 | 否 |
+| `/sonata-status` | 查询：干到哪了 | 只读 | 无 | 否 |
+| `/sonata-cancel` | 中断：停掉正在跑的 | 只读 | 无 | 否 |
 
-**只有 caption 需要完整契约**，因为它是唯一要连续跑门禁、唯一有「方案被推翻要回头改」的命令。`/code-product` 也跨轮，但它跨轮是为了跟人把方案谈清楚：**它止于方案**，批准之后交给 caption 执行——所以它没有台账，也没有门禁。其余命令是一次单独的行动——它们的「审核」要么压缩成一个开关（`report`），要么根本不存在。
+**只有 caption 需要完整契约**，因为它是唯一要连续跑门禁、唯一有「方案被推翻要回头改」的命令。`/sonata-product` 也跨轮，但它跨轮是为了跟人把方案谈清楚：**它止于方案**，批准之后交给 caption 执行——所以它没有台账，也没有门禁。其余命令是一次单独的行动——它们的「审核」要么压缩成一个开关（`report`），要么根本不存在。
 
 ### 共同骨架：方案 → 动手
 
@@ -62,12 +62,12 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 
 | 命令 | 它的「方案」是 | 什么时候动手 |
 | --- | --- | --- |
-| `/code-review` | findings：每条带 `path:line` 和证据 | 同一轮接着修；`report` 就停在方案 |
-| `/code-simplify` | plan：每处 `now → change to` + 行为不变的论证 | 方案写完、门禁定好之后；`report` 停在方案 |
-| `/code-scrub` | 脱敏清单 + 干跑 JSON，值已打码 | 同上 |
-| `/code-caption` | 方案 → goal → 任务清单 | 你批了之后，逐项推进 |
+| `/sonata-review` | findings：每条带 `path:line` 和证据 | 同一轮接着修；`report` 就停在方案 |
+| `/sonata-simplify` | plan：每处 `now → change to` + 行为不变的论证 | 方案写完、门禁定好之后；`report` 停在方案 |
+| `/sonata-scrub` | 脱敏清单 + 干跑 JSON，值已打码 | 同上 |
+| `/sonata-caption` | 方案 → goal → 任务清单 | 你批了之后，逐项推进 |
 
-只读的两条止于方案：`/code-audit` 的产物就是报告，`/code-product` 的产物就是方案（执行交出去）。`status` / `cancel` 没有方案。
+只读的两条止于方案：`/sonata-audit` 的产物就是报告，`/sonata-product` 的产物就是方案（执行交出去）。`status` / `cancel` 没有方案。
 
 这条规则在 `AGENTS.md` 的硬约束里，也有测试守着——「方案先落盘、再动手」不是建议。
 
@@ -95,7 +95,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 - **（S）服务**：插件代码做的事，宿主有服务 → 直接调。命令注册 `ctx.commands`、隔离运行 `ctx.subagents`、persona 注入 `ctx.systemPrompt`、子 agent 工具限制 `ctx.tools.restrict`、语言 `settings`。
 - **（T）工具**：模型做的事，宿主有工具 → persona 里只写工具名，不写怎么做。续跑用 `create_goal`、进度用 `todo_write`、派工用 `subagent` / `wait_agent`、提问用 `ask_user_question`、大规模编排用 `workflow`、无人值守用 `schedule_create`。
 
-一条容易搞反的推论：**插件已经派出去的孩子，不能再被告知去派**。`review sub` / `simplify sub` / `scrub sub` 是 `src/runtime.js` 派的，它们的 persona 里不能出现 `subagent`，否则孩子会在刚建好的隔离里再扇出。只有跑在你自己会话里的 `/code-caption` 才派工。
+一条容易搞反的推论：**插件已经派出去的孩子，不能再被告知去派**。`review sub` / `simplify sub` / `scrub sub` 是 `src/runtime.js` 派的，它们的 persona 里不能出现 `subagent`，否则孩子会在刚建好的隔离里再扇出。只有跑在你自己会话里的 `/sonata-caption` 才派工。
 
 每个功能模块对着哪个宿主机制、哪些候选被否掉（以及为什么），在 [docs/tooling-map.md](docs/tooling-map.md)。
 
@@ -192,11 +192,11 @@ agents/pua/
 
 ## caption 循环
 
-`/code-caption <任务>` 是这套东西里唯一不 spawn 的命令，因为它的对象不是一次检查，而是**一次长任务的进行方式**。
+`/sonata-caption <任务>` 是这套东西里唯一不 spawn 的命令，因为它的对象不是一次检查，而是**一次长任务的进行方式**。
 
 它注入的不是一张清单，而是六个阶段，**每个阶段都带一个「不该硬推」时的出口**：
 
-1. **方案** — 改什么、改哪、为什么这样改、不做什么。方案说不清就停：问两三个能定的问题，或者指出该先用哪条命令——需求本身还没定 → `/code-product`；问「现在到底有什么」→ `/code-audit`——并说明你会怎么走。**说不清的任务不写台账。**
+1. **方案** — 改什么、改哪、为什么这样改、不做什么。方案说不清就停：问两三个能定的问题，或者指出该先用哪条命令——需求本身还没定 → `/sonata-product`；问「现在到底有什么」→ `/sonata-audit`——并说明你会怎么走。**说不清的任务不写台账。**
 2. **设 goal** — 一句目标 + 判据；你要求「跑到完成」时用 `create_goal` 开目标。
 3. **拆小任务** — 按结果切、每项自带检查；写进台账 `## Plan`，`todo_write` 同步给人看。
 4. **逐步推进** — 一次一项：读台账 → 看真实状态 → 动手（锚点唯一、改完读回）→ 跑门禁 → 给新守卫做反证 → 记一条并提交。
@@ -240,7 +240,7 @@ caption 不是「你给任务，它照着做」。你给的是一句**意图**�
 | 台账 `## Plan` | 仓库里，跨会话 | 还剩哪几项，每项由什么证明 |
 | `todo_write` | 本次会话，只给人看 | 现在在干哪一项 |
 
-`/code-caption` 装协议时**由插件**替你在本会话开目标：`ctx.goals.create` 拿你敲的那句任务当 objective，`goalRounds` 默认 8 轮（配置成 `0` 就完全不开）。**同一个会话只保留一个目标**：已有未完成的目标时不是另开一个（服务会拒绝），而是用 `goals.edit` 把它改成这次的 objective 与轮数上限——所以第二次 `/code-caption` 拿到的是**它自己的**目标，不是上一轮的。暂停或阻塞中的目标会先 resume，每次变更都把新 revision 喂给下一次调用。模型只负责认领它、在判据满足时 `update_goal complete`。**这不是模型的决定**——工具层的 `create_goal` 只认 `source.kind === 'user'` 的回合，而插件投递的消息带的是插件自己的 source，所以在工具层永远被拒，只能在服务层开。`todo_write` 每轮从 Plan 重写一遍，**台账永远是对的**：todo 随会话消失，台账不会。
+`/sonata-caption` 装协议时**由插件**替你在本会话开目标：`ctx.goals.create` 拿你敲的那句任务当 objective，`goalRounds` 默认 8 轮（配置成 `0` 就完全不开）。**同一个会话只保留一个目标**：已有未完成的目标时不是另开一个（服务会拒绝），而是用 `goals.edit` 把它改成这次的 objective 与轮数上限——所以第二次 `/sonata-caption` 拿到的是**它自己的**目标，不是上一轮的。暂停或阻塞中的目标会先 resume，每次变更都把新 revision 喂给下一次调用。模型只负责认领它、在判据满足时 `update_goal complete`。**这不是模型的决定**——工具层的 `create_goal` 只认 `source.kind === 'user'` 的回合，而插件投递的消息带的是插件自己的 source，所以在工具层永远被拒，只能在服务层开。`todo_write` 每轮从 Plan 重写一遍，**台账永远是对的**：todo 随会话消失，台账不会。
 
 改计划是常态而不是失败：调查出结果后加、拆、删、重排都行，但每次都要写清是哪一条、为什么。一条**永远没被改过**的计划，说明调查没发现任何东西。
 
@@ -293,9 +293,9 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 一个项目攒几份台账之后，「继续当前任务」就指不清了。所以：
 
 ```text
-/code-caption list              列出台账：名字、标题、走了几步、收口没有
-/code-caption resume <序号|名字>  接续某一份，注入的文本里直接带绝对路径
-/code-status                    说清装的是哪条协议，并附上最近一份台账的进度
+/sonata-caption list              列出台账：名字、标题、走了几步、收口没有
+/sonata-caption resume <序号|名字>  接续某一份，注入的文本里直接带绝对路径
+/sonata-status                    说清装的是哪条协议，并附上最近一份台账的进度
 ```
 
 `resume` 认完整 slug、认列表里的序号、也认 slug 或标题里不重复的片段；**匹配到多份就报歧义，不猜**。台账解析是容错的——只认 `# 标题`、`- Task/Criteria/Gate/Flow`、`## N. 标题` 和 `- Outcome:`，认不出的文件退化成文件名，旧台账不用重写。
@@ -304,7 +304,7 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 
 ### 两条常用流程
 
-`/code-caption` 的第一步是判断这是改代码还是改文档，写进台账头部：
+`/sonata-caption` 的第一步是判断这是改代码还是改文档，写进台账头部：
 
 ```text
 改代码：需求 → 调查 → 方案 → 你审核 → 执行（边做边细化）→ 测试 → 你确认 → 改文档
@@ -330,11 +330,11 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 
 两条边界：**专家不是给自己代码找的第二意见**（它没看到你的推理，沉默不是证明）；**不要用创建专家来逃避决定**（下一步很小、或你已经知道该怎么做，自己做更便宜）。方法见 [experts.md](agents/caption/references/experts.md)。
 
-跟 DSH 自带的 `/plan` 是串联关系：`/plan` 管"先想、方案要你批"，`/code-caption` 管"批了之后怎么按依赖做完并证明做完了"。
+跟 DSH 自带的 `/plan` 是串联关系：`/plan` 管"先想、方案要你批"，`/sonata-caption` 管"批了之后怎么按依赖做完并证明做完了"。
 
 ## 能力审计
 
-`/code-audit` 问的是另一个问题：不是「这段改动有没有问题」，而是**「这个能力到底在不在」**。它要抓的失败最贵——README、变更记录、测试都说做完了，用户点下去什么都没有。
+`/sonata-audit` 问的是另一个问题：不是「这段改动有没有问题」，而是**「这个能力到底在不在」**。它要抓的失败最贵——README、变更记录、测试都说做完了，用户点下去什么都没有。
 
 - **五态**：`wired` 通 / `half` 半 / `fake` 假 / `broken` 断 / `missing` 无。状态是**封闭集 token**，正文可以是你选择的语言，token 不变；渲染时翻成中文。
 - **三遍审计，不是一遍**：静态接线（追链）→ 运行时语义（状态 × 角色矩阵，按十种运行时断法逐格查）→ 真实入口（真数据、每条 P0 点一遍）。**第一遍 0 发现只证明接线图没有断头，不证明电流过得去**——真实例子里静态扫描全绿、仍查出 7 处 P0 运行时断点。跑不了的遍明说没跑。
@@ -355,28 +355,28 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 3. **分别说出两侧的意图**（一串提交 + 对应补丁），按「关心的事」归簇，而不是按目录。
 4. **只在共享文件上做判定**：两侧改的 base 行号求交——同段 → 必冲突；上下文重叠（6 行内）→ 仍会冲突；相隔很远 → git 能自动合并，但**语义上仍要确认**（他改了列名、你刚好在写这列，这就是真冲突）。
 
-没被双方同时碰的文件**不需要任何决定**，报告里就一句「各改各的」。冲突集由插件算（`src/merge.js`，`-U0` 的 base 行号），模型只负责判意图和写方案——它不会替你决定，`/code-merge` 是只读的，方案批了才动手。
+没被双方同时碰的文件**不需要任何决定**，报告里就一句「各改各的」。冲突集由插件算（`src/merge.js`，`-U0` 的 base 行号），模型只负责判意图和写方案——它不会替你决定，`/sonata-merge` 是只读的，方案批了才动手。
 
 ```powershell
-/code-merge                 # 分析正在进行的合并（MERGE_HEAD）
-/code-merge origin/dev      # 先算它的分叉点，不启动合并
+/sonata-merge                 # 分析正在进行的合并（MERGE_HEAD）
+/sonata-merge origin/dev      # 先算它的分叉点，不启动合并
 ```
 
-## 旁路提问：`/code-ask`
+## 旁路提问：`/sonata-ask`
 
-主任务跑到一半突然想确认一件事，又不想打断它——用 `/code-ask` 开一句旁路。
+主任务跑到一半突然想确认一件事，又不想打断它——用 `/sonata-ask` 开一句旁路。
 
 它起一个**独立上下文的子代理**（和 `sub` 同一个原生 spawn 机制），这个子代理**只拿到三个工具**：`read`、`grep`、`glob`。没有 `write`、没有 `edit`、**也没有 `pwsh`**——所以「不能写」不是靠人格自律，是靠工具根本不存在：模型想写都没有入口。
 
 ```powershell
-/code-ask read_batch 到底筛不筛，还是整表拉回来？
+/sonata-ask read_batch 到底筛不筛，还是整表拉回来？
 ```
 
 回来的是一段结论 + `path:line` 证据，**不进主会话的上下文**，主任务继续跑。答完就散，没有第二轮——要来回问，那是另一个命令的事。
 
 代价说清楚：没有 shell，所以它答不了「这次提交改了什么」这种要跑 `git log` 的问题；那类问题留给主会话。
 
-## 规格先行：`/code-spec`
+## 规格先行：`/sonata-spec`
 
 需求写在聊天里，人和模型各自理解一半，最后对不上——这个命令把需求压成仓库里的一棵树（方法借自 [OpenSpec](https://github.com/Fission-AI/OpenSpec)，目录按本仓库习惯放在 `docs/spec/`）：
 
@@ -391,17 +391,17 @@ docs/spec/
 ```
 
 ```powershell
-/code-spec 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过
+/sonata-spec 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过
 ```
 
 **你只说需求，`change-id` 由它起。** 它先读 `docs/spec/specs/`：已有的需求只能 `MODIFIED` 或 `REMOVED`，再 `ADDED` 一次就是两份真相。写的是 delta，不是全量规格；全量在归档时才合回去。
 
-三种情况它会**不写文件夹**并直说：需求已被覆盖（不用改）、其实是两件事（建议两个 id）、或者太含糊没法测（问一个最小的问题）。止于方案——动手是 `/code-caption` 的活。
+三种情况它会**不写文件夹**并直说：需求已被覆盖（不用改）、其实是两件事（建议两个 id）、或者太含糊没法测（问一个最小的问题）。止于方案——动手是 `/sonata-caption` 的活。
 
 写完不是结束，两个子词补上首尾：
 
-- **`/code-spec verify <id>`** —— 对着 delta 逐条核对代码：每条 Scenario 给「成立 / 部分 / 无法判定」+ `file:line` 证据。规格写完、代码做完，没人回头看一遍，这是闭环里最容易漏的一环。
-- **`/code-spec archive <id>`** —— 把 delta 合回 `docs/spec/specs/`，改动目录移到 `changes/archive/<日期>-<id>/`。**纯代码做的事**，不花模型：合并前先跑形状校验，不合格就一个字节都不动。**不带 id 就是批量归档**：合格的都归掉，不合格的逐个跳过并报第一个问题——一个写了一半的改动不该把其余的卡住。
+- **`/sonata-spec verify <id>`** —— 对着 delta 逐条核对代码：每条 Scenario 给「成立 / 部分 / 无法判定」+ `file:line` 证据。规格写完、代码做完，没人回头看一遍，这是闭环里最容易漏的一环。
+- **`/sonata-spec archive <id>`** —— 把 delta 合回 `docs/spec/specs/`，改动目录移到 `changes/archive/<日期>-<id>/`。**纯代码做的事**，不花模型：合并前先跑形状校验，不合格就一个字节都不动。**不带 id 就是批量归档**：合格的都归掉，不合格的逐个跳过并报第一个问题——一个写了一半的改动不该把其余的卡住。
 
 形状校验查六件（`src/spec-check.js`，端口自 OpenSpec 的 `validate`）：四份文件齐不齐、每条 Requirement 有没有 Scenario、Scenario 有没有 `WHEN`/`THEN`、`MODIFIED` 有没有带被替换的旧文、`ADDED` 是不是重复了已有需求、同一个改动里有没有重名。**让模型自查这几项是最不可靠的做法**，所以它们不在人格里，在代码里。
 
@@ -411,24 +411,24 @@ docs/spec/
 
 | 你在问什么 | 用哪条 | 它产出什么 | 它明确不做 |
 |---|---|---|---|
-| 「下一步做什么」「先做哪个」 | `/code-product` | 谁被服务、哪些场景、优先级、分批 → `docs/design/` | 不写 `SHALL`/`WHEN`/`THEN`（那是验收标准） |
-| 「这件已决定的事，什么算做完」 | `/code-spec` | 一个改动的 delta + 场景 + 设计取舍 → `docs/spec/changes/<id>/` | 不做取舍、不排优先级（那是产品决定） |
-| 「照方案做」 | `/code-caption` | 代码、门禁、台账 | 不改方案 |
+| 「下一步做什么」「先做哪个」 | `/sonata-product` | 谁被服务、哪些场景、优先级、分批 → `docs/design/` | 不写 `SHALL`/`WHEN`/`THEN`（那是验收标准） |
+| 「这件已决定的事，什么算做完」 | `/sonata-spec` | 一个改动的 delta + 场景 + 设计取舍 → `docs/spec/changes/<id>/` | 不做取舍、不排优先级（那是产品决定） |
+| 「照方案做」 | `/sonata-caption` | 代码、门禁、台账 | 不改方案 |
 
 一句话：**product 决定「做什么」，spec 决定「什么算做完」，caption 去做。** 前一条的输出是后一条的输入，不是同一件事的两种写法。
 
 ## 场景驱动的设计
 
-`/code-product` 把「这个项目还缺什么」压成能验收的东西：**谁，在什么状态下，想完成什么，失败时看到什么**。它注入的是一套协议，不是一张表格：
+`/sonata-product` 把「这个项目还缺什么」压成能验收的东西：**谁，在什么状态下，想完成什么，失败时看到什么**。它注入的是一套协议，不是一张表格：
 
 - **三条铁律**：用户从痕迹反推；结论带证据（实测 > 日志 > 原话 > 推断）；写不出失败形态的场景还没想清楚。
-- **四张底图**：目标树、资源模型、角色表与权限矩阵、能力五态。缺一张不往下走——能力那栏来自 `/code-audit`。
+- **四张底图**：目标树、资源模型、角色表与权限矩阵、能力五态。缺一张不往下走——能力那栏来自 `/sonata-audit`。
 - **场景不是头脑风暴**：角色 × 阶段 × 意图铺网格，八组基线 + 三类失败场景；P0 场景写成十项卡，含**反向断言**（这个动作不该改变什么）。
 - **两套排序不混用**：新能力按频次，既有缺陷按伤害；被权限矩阵否决的需求不进排期。
 - **批 0 是门禁**：先造一个能发现「写了没接线」的检查，再接功能。
-- **三档投入**：`/code-product quick` 一页结论，默认半天，`full` 出完整方案——档位是命令的第一个词。
+- **三档投入**：`/sonata-product quick` 一页结论，默认半天，`full` 出完整方案——档位是命令的第一个词。
 
-**它止于方案。** 批准之后交给 `/code-caption`：一批一提交、能跑门禁、有台账。design 不执行、不建台账，因为它没有「执行到哪一步」这件事要说——那是 caption 的契约。文档写在 `docs/design/`（可用 `designDirectory` 改），编号固定，`03-修复方案.md` 的批次表就是 caption 的输入。
+**它止于方案。** 批准之后交给 `/sonata-caption`：一批一提交、能跑门禁、有台账。design 不执行、不建台账，因为它没有「执行到哪一步」这件事要说——那是 caption 的契约。文档写在 `docs/design/`（可用 `designDirectory` 改），编号固定，`03-修复方案.md` 的批次表就是 caption 的输入。
 
 这个命令是从本机 skill `scenario-driven-product-design` 内化来的：协议、五态、文档编号同源，`references/` 里每份文件头都标了 `Source:`。两者的区别只在触发——skill 靠模型自己判断命中，命令由人输入；内化之后只有这一份协议在维护，不会再和 skill 各演化一份。
 
@@ -485,7 +485,7 @@ node evals/score.mjs --case 01-null-header --report tmp/eval/01/with/report.txt
   - 状态：提示词形态已参照，行范围 / 哈希 / 上限尚未实现。
 - 宿主接口（`ctx.commands`、`ctx.subagents.startActivation`、`agent.steer`、`agent.followup`）一律以安装版 DSH 的文档与源码为准，不凭记忆写。
 - **skill `scenario-driven-product-design`**（本机 skill，作者自有，无上游许可）
-  - 借鉴：能力五态、三遍审计与证据等级、四张底图、场景卡十项与边界八问、两套排序、批 0 门禁四件套，以及文档编号习惯。`/code-audit` 与 `/code-product` 的 `references/` 每份文件头都标了 `Source:`。
+  - 借鉴：能力五态、三遍审计与证据等级、四张底图、场景卡十项与边界八问、两套排序、批 0 门禁四件套，以及文档编号习惯。`/sonata-audit` 与 `/sonata-product` 的 `references/` 每份文件头都标了 `Source:`。
   - 改动：原文 31841 字符不能直接进 persona（上限 12000），所以按插件的分层重组：核心进 `AGENT.md`，深表进 `references/`，并补了三份插件自己的材料（追链、五态边界、交付编号）。协议本身只剩一份在维护，原 skill 不再作为触发入口。
 - **[tanweai/pua](https://github.com/tanweai/pua)**（MIT）与 **[MichengAI/dsh-pua](https://github.com/MichengAI/dsh-pua)**（Apache-2.0）
   - 借鉴：三条红线、L0–L4 压力升级、五步排查与 7 点清单、冰山法则，以及 14 种大厂风味的话术（本仓库收录 8 种，见 [references/flavors.md](agents/pua/references/flavors.md)）。
@@ -499,7 +499,7 @@ node evals/score.mjs --case 01-null-header --report tmp/eval/01/with/report.txt
 
 | 键 | 作用 | 默认 |
 | --- | --- | --- |
-| `reportDirectory` | journal 落盘目录，必须是绝对路径 | `$DSH_HOME/code-toolkit` |
+| `reportDirectory` | journal 落盘目录，必须是绝对路径 | `$DSH_HOME/sonata` |
 | `reviewModel` / `simplifyModel` / `scrubModel` / `auditModel` | 该命令的子 agent 用哪个模型 | 宿主默认 |
 | `locale` | 强制输出语言（`zh`、`en`…） | 跟随宿主 |
 | `ledgerDirectory` | caption 台账目录，相对路径按项目根解析 | `<项目>/docs/caption` |
@@ -515,20 +515,20 @@ node evals/score.mjs --case 01-null-header --report tmp/eval/01/with/report.txt
 plugin_manager { action: "install_bundle", target: "<本目录绝对路径>" }
 ```
 
-安装后重启宿主，在新会话里输入 `/code-review` 或 `/code-simplify`。
+安装后重启宿主，在新会话里输入 `/sonata-review` 或 `/sonata-simplify`。
 
 ## 限制
 
-- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/code-caption`、`/code-product` 与 `/pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
-- `/code-review` 默认**会改文件**：先报告再修，修完必须跑门禁，变红就回退那一处。第一次用建议先跑 `/code-review report` 看它报什么。
-- `/code-simplify`、`/code-scrub` 默认直接改；加 `report` 只出计划。执行时会沿用上一份已批准的 `report`（`planMaxAgeMinutes` 内有效）。
-- `/code-audit` 只读，没有 apply，也没有 `report` 开关。它读的是整棵树，**推荐加 `sub`**——那份读取成本不该压在你自己会话的上下文里。没跑过真实入口的能力只能标「未确认」，所以界面类能力要人自己点一遍再落结论。
-- `/code-product` 只写 `docs/design/`，**不写代码、不建台账**；方案批准后交给 `/code-caption`，两步之间没有自动接线（批次表要人递过去）。
-- `/code-ask` **没有 shell**：白名单只有 `read`/`grep`/`glob`，所以「这次提交改了什么」这种要跑 `git log` 的问题它答不了——那类问题留给主会话。宿主连这三个工具都没有时直接报错，不会退化成全工具子代理。
-- `/code-spec verify <id>` 要求模型读代码并给出 `file:line`，机器判据（必须带证据、必须给三种判定之一）有测试锁着，但**这一步没有在真实仓库上跑过**——它守不守纪律要跑一次才知道。
+- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/sonata-caption`、`/sonata-product` 与 `/pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
+- `/sonata-review` 默认**会改文件**：先报告再修，修完必须跑门禁，变红就回退那一处。第一次用建议先跑 `/sonata-review report` 看它报什么。
+- `/sonata-simplify`、`/sonata-scrub` 默认直接改；加 `report` 只出计划。执行时会沿用上一份已批准的 `report`（`planMaxAgeMinutes` 内有效）。
+- `/sonata-audit` 只读，没有 apply，也没有 `report` 开关。它读的是整棵树，**推荐加 `sub`**——那份读取成本不该压在你自己会话的上下文里。没跑过真实入口的能力只能标「未确认」，所以界面类能力要人自己点一遍再落结论。
+- `/sonata-product` 只写 `docs/design/`，**不写代码、不建台账**；方案批准后交给 `/sonata-caption`，两步之间没有自动接线（批次表要人递过去）。
+- `/sonata-ask` **没有 shell**：白名单只有 `read`/`grep`/`glob`，所以「这次提交改了什么」这种要跑 `git log` 的问题它答不了——那类问题留给主会话。宿主连这三个工具都没有时直接报错，不会退化成全工具子代理。
+- `/sonata-spec verify <id>` 要求模型读代码并给出 `file:line`，机器判据（必须带证据、必须给三种判定之一）有测试锁着，但**这一步没有在真实仓库上跑过**——它守不守纪律要跑一次才知道。
 - 子 agent 禁止调用委派类工具，不会二次扇出。
-- `/code-caption` 注入的是一条插件来源的消息（界面折叠成「收到执行请求」）；同一会话重复执行只补任务、不重复注入协议。台账写在目标仓库的 `docs/caption/`，跨机器不共享。
-- 报告落盘在 `$DSH_HOME/code-toolkit/`，重开会话后 `/code-status` 仍可读；跨机器不共享。
+- `/sonata-caption` 注入的是一条插件来源的消息（界面折叠成「收到执行请求」）；同一会话重复执行只补任务、不重复注入协议。台账写在目标仓库的 `docs/caption/`，跨机器不共享。
+- 报告落盘在 `$DSH_HOME/sonata/`，重开会话后 `/sonata-status` 仍可读；跨机器不共享。
 - 专家是写进 brief 的一段话，**不跨会话保存、不能命名复用**——这是刻意的，caption 保持轻量。
 
 评测方法见 [evals/ACCEPTANCE.md](evals/ACCEPTANCE.md)。

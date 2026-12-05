@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0 — 2026-12-05
+
+**BREAKING: the project is now `sonata`.**
+
+- Package `@morning-start/dsh-code-toolkit` → `@morning-start/dsh-sonata`; repository
+  `morning-start/dsh-code-toolkit` → `morning-start/sonata`; command prefix `code-` → `sonata-`.
+  Old command names are no longer registered — there are no aliases, because two live names for one
+  command is the state that makes people ask "which one is real".
+- `docs/identity.md` records the naming system: **曲式段** = stages ( exposición → development →
+  recapitulation, which is exactly "the plan is contradicted, then returns to its criteria" ),
+  **乐章** = roles (each with its own character, so adding one never renames anything), **总谱** =
+  the shared shell and its per-command contracts, **调音** = `/pua` (discipline before playing, not
+  a movement), **排练号** = the ledger (every judgment leaves a number you can come back to).
+  The identity is deliberately image-borrowed, not musicology: twelve movements is not a sonata, and
+  the doc says so.
+- The rename touched 48 files by literal substitution — command names in `index.js` (21), cross
+  references inside the personas (16 files), `evals/run.mjs` (11), the i18n copy (11), plus README,
+  AGENTS, market, checks and the Cordis patch. **Role directories and `src/` did not move**: the
+  personas are the expensive asset, and a rename must not restructure them.
+- History stays history: old names remain in this changelog and in `evals/results/`, and
+  `docs/rename-plan.md` keeps the old→new table.
+- 169 checks.
+
 ## 0.36.0 — 2026-12-05
 
 - **`/code-caption` can now borrow the other roles' judgement instead of writing every plan

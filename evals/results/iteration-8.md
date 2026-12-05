@@ -1,6 +1,6 @@
 # Iteration 8 — caption: observation, ledgers, and when to stop
 
-This round worked on `/code-caption`'s capability rather than its protocol text. The
+This round worked on `/sonata-caption`'s capability rather than its protocol text. The
 loop references were already strong (`loop.md` has step sizing, a red-gate procedure,
 mirrors, compaction recovery). The weakness was around them: caption could not be
 observed, and a project with several ledgers could not be addressed.
@@ -22,11 +22,11 @@ cancel after    : 没有正在运行的代码工具箱任务。
 
 Three facts, none of them visible from reading the prompt:
 
-1. `code-status` printed `undefined` because an injected protocol's journal record has
+1. `sonata-status` printed `undefined` because an injected protocol's journal record has
    no `scope` and no `mode` — the handler formatted both unconditionally.
 2. The receipt named a directory, not a file; with more than one ledger "continue the
    current task" has no referent.
-3. `code-cancel` correctly reports nothing running, because caption has no background
+3. `sonata-cancel` correctly reports nothing running, because caption has no background
    run to cancel. That is semantically fine but means the command cannot stop a loop;
    left alone deliberately (see below).
 

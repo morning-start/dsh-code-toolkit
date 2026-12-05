@@ -7,7 +7,7 @@ import { join } from 'node:path'
  * One durable record per session: what ran, when, and the rendered result.
  *
  * The session log is the source of truth for conversation; this is the
- * plugin's own note, so `/code-status` still works after a restart and a run
+ * plugin's own note, so `/sonata-status` still works after a restart and a run
  * that died mid-flight is distinguishable from one that never started.
  */
 export class Journal {
@@ -17,7 +17,7 @@ export class Journal {
 
   static defaultDirectory() {
     const home = process.env.DSH_HOME ?? join(homedir(), '.dsh')
-    return join(home, 'code-toolkit')
+    return join(home, 'sonata')
   }
 
   /**

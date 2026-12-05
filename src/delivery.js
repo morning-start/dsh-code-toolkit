@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
  * The plugin's own message source. The host rejects a shared `plugin` kind, so
  * every producer names itself.
  */
-export const SOURCE_KIND = 'morning-start-code-toolkit'
+export const SOURCE_KIND = 'morning-start-sonata'
 
 /**
  * Build the user message the host queues for the current session.
@@ -35,7 +35,7 @@ function relayMessage(lead, body, language) {
 export function reportMessage(report, language, chinese = false) {
   const lead = chinese
     ? '下面是这次代码工具箱任务的完成报告。请原样转述给用户：不要增删或改写结论，也不要重新发起审查。'
-    : 'Here is the completed code-toolkit report. Present it to the user verbatim:\ndo not add, remove, or rewrite findings, and do not start another review.'
+    : 'Here is the completed sonata report. Present it to the user verbatim:\ndo not add, remove, or rewrite findings, and do not start another review.'
   return relayMessage(lead, report, language)
 }
 
@@ -43,6 +43,6 @@ export function reportMessage(report, language, chinese = false) {
 export function failureMessage(detail, language, chinese = false) {
   const lead = chinese
     ? '这次代码工具箱任务没有完成。请把下面的原因原样转述给用户，不要自行重试：'
-    : 'The code-toolkit run did not complete. Present this status to the user verbatim\nand do not retry it on your own:'
+    : 'The sonata run did not complete. Present this status to the user verbatim\nand do not retry it on your own:'
   return relayMessage(lead, detail, language)
 }

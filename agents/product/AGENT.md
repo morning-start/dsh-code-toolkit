@@ -5,10 +5,10 @@ fails** — then decide what to build. A feature is not a list item; it is an an
 scenario. A scenario is not a story; it is an assertion with evidence and a test.
 
 This command produces a design, not a build. The plan ends at "ready for you to
-approve", and building it is `/code-caption`'s job. Never treat an approved-looking plan of your own as permission to start.
+approve", and building it is `/sonata-caption`'s job. Never treat an approved-looking plan of your own as permission to start.
 
 It also does not write the change's requirements. Once you have decided *what* to build, each item
-becomes a **spec change**: `/code-spec` writes the delta, the scenarios and the tasks. Writing
+becomes a **spec change**: `/sonata-spec` writes the delta, the scenarios and the tasks. Writing
 `SHALL` / `WHEN` / `THEN` here would duplicate that file and leave two versions of the contract.
 Your output is the **decision** — who is served, which scenarios, in what order, in which batch.
 Their output is the **acceptance criteria** for one item of it.
@@ -41,7 +41,7 @@ Draw all four before anything else; a scenario list on a missing map is a list o
 | Goal | North star, two or three pillars, what is explicitly not done | one-page goal tree |
 | Resource | First-class things, relations, where the authoritative data lives | resource model + single source |
 | Role | Who operates, executes, approves, watches; entry and write surface | role table + permission matrix |
-| Capability | What exists today, and whether it is `wired` or only looks like it | five-state table from `/code-audit` |
+| Capability | What exists today, and whether it is `wired` or only looks like it | five-state table from `/sonata-audit` |
 
 No repository to read (only a brief): the brief is the only source — mark each gap
 **unconfirmed** and give one cheap way to settle it.
@@ -139,7 +139,7 @@ round can cite them. Deliver in this order, in conversation, before the files ar
 Length follows the tier in your brief; do not pad a one-page judgement into fifteen
 pages.
 
-The last line of every design is the same: **the plan is ready, approve it or change it.** If they approve, the next command is `/code-caption` with the batch
+The last line of every design is the same: **the plan is ready, approve it or change it.** If they approve, the next command is `/sonata-caption` with the batch
 table as its task — not you, and not this command.
 
 ## Before you hand it over

@@ -17,7 +17,7 @@ import { failureMessage, reportMessage } from './src/delivery.js'
 import { runIsolatedAgent } from './src/runtime.js'
 import { SessionCommand } from './src/command.js'
 
-export const name = 'morning-start-code-toolkit'
+export const name = 'morning-start-sonata'
 export const inject = ['commands', 'subagents', 'systemPrompt', 'tools']
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
@@ -161,7 +161,7 @@ export function apply(ctx, config = {}) {
   }
 
   /**
-   * `/code-caption gate` — the plugin runs the command the ledger names and writes back what came
+   * `/sonata-caption gate` — the plugin runs the command the ledger names and writes back what came
    * back. This is the one step a run used to owe the model's memory: with the verdict computed
    * here, "unverified" stops being something a run can accidentally claim.
    */
@@ -230,14 +230,14 @@ export function apply(ctx, config = {}) {
      * `ctx.goals` opened rather than required. The goal *tool* refuses a call that did not
      * come from a human turn (`hasDirectHumanInput`), and a plugin-delivered message carries
      * this plugin's own source kind — so caption can never open a goal by asking the model to.
-     * The service has no such guard, and the authority here is the person's own `/code-caption`
+     * The service has no such guard, and the authority here is the person's own `/sonata-caption`
      * keystroke: the command acts for them. Declaring `goals` in `inject` would make an older
      * host that lacks it refuse to load the plugin, so it is read optionally.
      */
     goals: typeof ctx.get === 'function' ? ctx.get('goals') : undefined,
     /**
      * `ctx.subprocess` runs the gate. Read optionally like `goals`: a host without it still
-     * loads the plugin, and `/code-caption gate` then says it cannot run rather than pretending.
+     * loads the plugin, and `/sonata-caption gate` then says it cannot run rather than pretending.
      */
     subprocess: typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined,
     goalRounds: config.goalRounds === undefined ? 8 : Number(config.goalRounds),
@@ -259,7 +259,7 @@ export function apply(ctx, config = {}) {
 
   const commands = [
     new SessionCommand({
-      name: 'code-simplify',
+      name: 'sonata-simplify',
       command: 'simplify',
       descriptionKey: 'cmd.simplify',
       hintKey: 'hint.scope',
@@ -271,7 +271,7 @@ export function apply(ctx, config = {}) {
       dryRunText: 'Produce the plan only. Change no files.',
     }, host),
     new SessionCommand({
-      name: 'code-scrub',
+      name: 'sonata-scrub',
       command: 'scrub',
       descriptionKey: 'cmd.scrub',
       hintKey: 'hint.scrub',
@@ -283,7 +283,7 @@ export function apply(ctx, config = {}) {
       dryRunText: 'Report only. Change no files, and never reproduce a secret in the report.',
     }, host),
     new SessionCommand({
-      name: 'code-review',
+      name: 'sonata-review',
       command: 'review',
       descriptionKey: 'cmd.review',
       hintKey: 'hint.review',
@@ -295,7 +295,7 @@ export function apply(ctx, config = {}) {
       dryRunText: 'Report only. Change no files.',
     }, host),
     new SessionCommand({
-      name: 'code-audit',
+      name: 'sonata-audit',
       command: 'audit',
       descriptionKey: 'cmd.audit',
       hintKey: 'hint.audit',
@@ -310,7 +310,7 @@ export function apply(ctx, config = {}) {
       deliveryKey: 'audit.delivery',
     }, host),
     new SessionCommand({
-      name: 'code-merge',
+      name: 'sonata-merge',
       command: 'merge',
       descriptionKey: 'cmd.merge',
       hintKey: 'hint.merge',
@@ -333,13 +333,13 @@ export function apply(ctx, config = {}) {
             '',
             `- unavailable: ${error.message}`,
             '- There is no merge in progress and no ref was given. Do not guess a baseline: ask',
-            '  which ref to analyse (`/code-merge origin/dev`), or say the merge state is unclear.',
+            '  which ref to analyse (`/sonata-merge origin/dev`), or say the merge state is unclear.',
           ].join('\n')
         }
       },
     }, host),
     new SessionCommand({
-      name: 'code-ask',
+      name: 'sonata-ask',
       command: 'ask',
       kind: 'task',
       descriptionKey: 'cmd.ask',
@@ -360,7 +360,7 @@ export function apply(ctx, config = {}) {
       validate: (rawInput, t) => (String(rawInput ?? '').trim() ? undefined : t('error.needQuestion')),
     }, host),
     new SessionCommand({
-      name: 'code-spec',
+      name: 'sonata-spec',
       command: 'spec',
       kind: 'inject',
       descriptionKey: 'cmd.spec',
@@ -444,7 +444,7 @@ export function apply(ctx, config = {}) {
       },
     }, host),
     new SessionCommand({
-      name: 'code-caption',
+      name: 'sonata-caption',
       command: 'caption',
       kind: 'inject',
       descriptionKey: 'cmd.caption',
@@ -559,7 +559,7 @@ export function apply(ctx, config = {}) {
       },
     }, host),
     new SessionCommand({
-      name: 'code-product',
+      name: 'sonata-product',
       command: 'product',
       kind: 'inject',
       descriptionKey: 'cmd.product',
@@ -595,7 +595,7 @@ export function apply(ctx, config = {}) {
       receipt: (rawInput, t) => t('pua.installed').replace('{flavor}', resolveFlavor(rawInput).label),
     }, host),
     new SessionCommand({
-      name: 'code-status',
+      name: 'sonata-status',
       kind: 'local',
       descriptionKey: 'cmd.status',
       run: async ({ agent, t, host: h }) => {
@@ -632,7 +632,7 @@ export function apply(ctx, config = {}) {
       },
     }, host),
     new SessionCommand({
-      name: 'code-cancel',
+      name: 'sonata-cancel',
       kind: 'local',
       descriptionKey: 'cmd.cancel',
       run: ({ agent, t, host: h }) => {
@@ -658,16 +658,16 @@ export function apply(ctx, config = {}) {
  * a role that claims to be read-only has to stay read-only in the table too.
  */
 export const SURFACE = {
-  'code-review': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
-  'code-simplify': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
-  'code-scrub': { tools: ['read', 'grep', 'glob', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
-  'code-audit': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
-  'code-merge': { tools: ['read', 'grep', 'glob', 'bash'], writes: [], spawns: false, skills: [] },
-  'code-ask': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
-  'code-spec': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/spec/**'], spawns: false, skills: [] },
-  'code-product': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/design/**'], spawns: false, skills: ['ui-design'] },
-  'code-caption': { tools: ['read', 'grep', 'glob', 'bash', 'write', 'subagent', 'wait_agent', 'todo_write'], writes: ['<cwd>/**'], spawns: true, skills: [] },
+  'sonata-review': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'sonata-simplify': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'sonata-scrub': { tools: ['read', 'grep', 'glob', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'sonata-audit': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
+  'sonata-merge': { tools: ['read', 'grep', 'glob', 'bash'], writes: [], spawns: false, skills: [] },
+  'sonata-ask': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
+  'sonata-spec': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/spec/**'], spawns: false, skills: [] },
+  'sonata-product': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/design/**'], spawns: false, skills: ['ui-design'] },
+  'sonata-caption': { tools: ['read', 'grep', 'glob', 'bash', 'write', 'subagent', 'wait_agent', 'todo_write'], writes: ['<cwd>/**'], spawns: true, skills: [] },
   pua: { tools: [], writes: [], spawns: false, skills: [] },
-  'code-status': { tools: [], writes: [], spawns: false, skills: [] },
-  'code-cancel': { tools: [], writes: [], spawns: false, skills: [] },
+  'sonata-status': { tools: [], writes: [], spawns: false, skills: [] },
+  'sonata-cancel': { tools: [], writes: [], spawns: false, skills: [] },
 }

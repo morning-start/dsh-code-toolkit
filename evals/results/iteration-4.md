@@ -19,16 +19,16 @@ case was scored; nothing here measures persona quality.
 
 | Command | Passes | Result |
 |---|---|---|
-| `/code-status` | no record / submitted / running | ✅ all three states read correctly |
-| `/code-caption <task>` | first run, second run, empty input | ✅ protocol steered; second run carried only the task; empty input fell back to "continue" |
-| `/code-review` | inline ×2, `sub` ×2 | ✅ inline queued both; `sub` refused the second with the busy message |
-| `/code-review sub` | once the ACL was fixed | ✅ child ran, report came back through `agent.followup`, journal reached `finished` |
-| `/code-scrub report` | clean repository | ✅ no findings, patterns in the report masked |
-| `/code-simplify report` | clean repository | ✅ 0 simplification points, one candidate rejected on the "≥3 occurrences" rule |
-| `/code-simplify` | apply | ✅ 0 changes, gate green, `git status` / `git diff` shown as proof |
+| `/sonata-status` | no record / submitted / running | ✅ all three states read correctly |
+| `/sonata-caption <task>` | first run, second run, empty input | ✅ protocol steered; second run carried only the task; empty input fell back to "continue" |
+| `/sonata-review` | inline ×2, `sub` ×2 | ✅ inline queued both; `sub` refused the second with the busy message |
+| `/sonata-review sub` | once the ACL was fixed | ✅ child ran, report came back through `agent.followup`, journal reached `finished` |
+| `/sonata-scrub report` | clean repository | ✅ no findings, patterns in the report masked |
+| `/sonata-simplify report` | clean repository | ✅ 0 simplification points, one candidate rejected on the "≥3 occurrences" rule |
+| `/sonata-simplify` | apply | ✅ 0 changes, gate green, `git status` / `git diff` shown as proof |
 | `/pua list` | — | ✅ eight flavors |
 | `/pua huawei` | — | ✅ 3 324-character protocol steered, flavor applied |
-| `/code-cancel` | no task / task running | ✅ both messages correct |
+| `/sonata-cancel` | no task / task running | ✅ both messages correct |
 
 ## What the caption run actually did
 
@@ -76,6 +76,6 @@ Steps 2, 6 and 8 are the ones a baseline run does not usually produce.
 ## Next round's one thing
 
 Run the same seven commands against a **real repository** (this one), with the
-`/` menu driven by hand for at least `/code-review` and `/code-caption`, and
+`/` menu driven by hand for at least `/sonata-review` and `/sonata-caption`, and
 record the screenshots. Everything above was driven by API calls; the one thing
 still unproven is that a person can find and use the commands.

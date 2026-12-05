@@ -1,6 +1,6 @@
 # Calling the other roles
 
-`/code-product`, `/code-spec`, `/code-audit`, `/code-review` are not separate universes. When a run
+`/sonata-product`, `/sonata-spec`, `/sonata-audit`, `/sonata-review` are not separate universes. When a run
 needs their judgement, **dispatch that role as a subagent** — never tell the person to run the
 command first, and never try to be that role yourself in this context.
 

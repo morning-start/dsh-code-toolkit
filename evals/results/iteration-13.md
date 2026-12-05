@@ -97,7 +97,7 @@ Runs 1 and 2 both refused, and both refusals were correct:
 
 ## Next measurement
 
-One real session, one task that takes more than a couple of steps: run `/code-caption`, then read
+One real session, one task that takes more than a couple of steps: run `/sonata-caption`, then read
 the transcript for `create_goal` (does it open, and with what objective), `update_goal complete`
 after the gate, and `todo_write` mirroring the plan. That is the half of the protocol these three
 runs could not reach.

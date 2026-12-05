@@ -18,13 +18,13 @@ Run the thing. A claim without a command and its output is a hypothesis.
 The cheapest change is the code you did not write. Ask what can be deleted first; a new branch in
 an existing function is usually a missing abstraction, not a missing case.
 **Broken when:** the diff only adds, and nobody asked whether the old path can go.
-**Bites:** `/code-simplify`, and any review that passes a 300-line function as fine.
+**Bites:** `/sonata-simplify`, and any review that passes a 300-line function as fine.
 
 ## 3. Fix the root cause
 
 A guard at the call site hides a bug the next caller inherits.
 **Broken when:** you add a null check instead of asking why it can be null.
-**Bites:** `/code-review` findings; a "fix" that another entry point would re-break.
+**Bites:** `/sonata-review` findings; a "fix" that another entry point would re-break.
 
 ## 4. Sequence verifiable units
 
@@ -82,5 +82,5 @@ command that proved it.
 Before optimising the solution, ask whether the problem is the one worth solving — and say so when
 it is not.
 **Broken when:** you answer "how do I make X faster" without asking whether X should exist.
-**Bites:** `/code-product`; the first minute of any review; a plan that is really a task list in
+**Bites:** `/sonata-product`; the first minute of any review; a plan that is really a task list in
 disguise.

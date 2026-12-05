@@ -221,8 +221,8 @@ test('locale metadata carries a title and a description', () => {
 
 test('the README is what the detail page shows', () => {
   const readme = read('README.md')
-  assert(readme.includes('# @morning-start/dsh-code-toolkit'), 'the README names the package')
-  assert(readme.includes('/code-review'), 'and documents the commands')
+  assert(readme.includes('# @morning-start/dsh-sonata'), 'the README names the package')
+  assert(readme.includes('/sonata-review'), 'and documents the commands')
   assert(!readme.includes('docs/DETAIL'), 'no dangling reference to a removed detail document')
 })
 
@@ -645,7 +645,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-ask,code-audit,code-cancel,code-caption,code-merge,code-product,code-review,code-scrub,code-simplify,code-spec,code-status,pua',
+    'pua,sonata-ask,sonata-audit,sonata-cancel,sonata-caption,sonata-merge,sonata-product,sonata-review,sonata-scrub,sonata-simplify,sonata-spec,sonata-status',
     'registered commands',
   )
   for (const definition of registered) {
@@ -667,7 +667,7 @@ test('spawn commands keep their input claim so the menu inserts instead of runni
   // `/` menu (Tab included): there is no way to insert the token and keep
   // typing. The cost is that the composer stays read-only until the handler
   // settles; that trade-off is deliberate and documented in docs/DETAIL.md.
-  for (const name of ['code-review', 'code-simplify', 'code-scrub', 'code-caption']) {
+  for (const name of ['sonata-review', 'sonata-simplify', 'sonata-scrub', 'sonata-caption']) {
     const definition = registered.find((item) => item.name === name)
     assert(definition !== undefined, `${name} is registered`)
     assert(
@@ -701,7 +701,7 @@ await testAsync('delivery: the report arrives as a user message the model must r
   const message = reportMessage('## 审查 · 完成\n\n1 条发现', 'Write all user-facing text in Simplified Chinese.')
   assertEqual(message.role, 'user', 'role')
   assertEqual(message.content[0].type, 'text', 'content block type')
-  assert(message.source.kind === 'morning-start-code-toolkit', 'the plugin names its own source kind')
+  assert(message.source.kind === 'morning-start-sonata', 'the plugin names its own source kind')
   assert(typeof message.id === 'string' && message.id.length > 0, 'every message carries an id')
   assert(message.content[0].text.includes('verbatim'), 'the model is told to relay, not re-run')
   assert(message.content[0].text.includes('Simplified Chinese'), 'the output language travels with the report')
@@ -841,7 +841,7 @@ await testAsync('scope: a clean working tree has nothing to review', async () =>
 
 test('caption: dispatch names the two mechanisms and forbids mixing them', () => {
   const text = read('agents/caption/AGENT.md')
-  for (const marker of ['`subagent`', '/code-review sub', 'does not see this conversation']) {
+  for (const marker of ['`subagent`', '/sonata-review sub', 'does not see this conversation']) {
     assert(text.includes(marker), `AGENT.md is missing ${marker}`)
   }
   const reference = read('agents/caption/references/dispatch.md')
@@ -1032,7 +1032,7 @@ function captionDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-caption')
+  return registered.find((definition) => definition.name === 'sonata-caption')
 }
 
 function reviewDefinition(config = {}) {
@@ -1043,7 +1043,7 @@ function reviewDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-review')
+  return registered.find((definition) => definition.name === 'sonata-review')
 }
 
 function simplifyDefinition(config = {}) {
@@ -1054,7 +1054,7 @@ function simplifyDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-simplify')
+  return registered.find((definition) => definition.name === 'sonata-simplify')
 }
 
 test('simplify: no gate, no apply, and the plan ranks by value', () => {  const text = read('agents/simplify/AGENT.md')
@@ -1082,7 +1082,7 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   }
   // Stage 1 has to be able to refuse: send the person to the command that answers the
   // question first instead of opening a ledger for a task nobody can state yet.
-  for (const marker of ['/code-product', '/code-audit', 'The approval gate is not optional']) {
+  for (const marker of ['/sonata-product', '/sonata-audit', 'The approval gate is not optional']) {
     assert(text.includes(marker), `the routing rule is missing: ${marker}`)
   }
   // The goal and the task list are host tools, not plugin state: the persona has to name
@@ -1211,7 +1211,7 @@ await testAsync('caption: task and protocol are steered into the session', async
   assert(text.includes('Record one caption entry'), 'carries the loop')
   assert(text.includes('caption'), 'names the ledger directory')
   assertUserMessage(steered[0], 'caption steer')
-  assertEqual(steered[0].source?.kind, 'morning-start-code-toolkit', 'the host sees a plugin request, not a typed message')
+  assertEqual(steered[0].source?.kind, 'morning-start-sonata', 'the host sees a plugin request, not a typed message')
   rmSync(store, { recursive: true, force: true })
 })
 
@@ -1343,7 +1343,7 @@ await testAsync('caption: the command opens the goal the model is not allowed to
     },
     { reportDirectory: store },
   )
-  const definition = registered.find((entry) => entry.name === 'code-caption')
+  const definition = registered.find((entry) => entry.name === 'sonata-caption')
   const agent = { id: 'agent-goal', session: { id: 'session-goal', header: { cwd: join(ROOT, 'tmp') } }, steer: () => {} }
 
   const first = await definition.handler({ agent, rawInput: 'make the export work' })
@@ -1391,7 +1391,7 @@ await testAsync('caption: the command opens the goal the model is not allowed to
     { reportDirectory: store },
   )
   const bareAgent = { id: 'agent-bare-goal', session: { id: 'session-bare-goal', header: { cwd: join(ROOT, 'tmp') } }, steer: () => {} }
-  const third = await bare.find((entry) => entry.name === 'code-caption').handler({ agent: bareAgent, rawInput: 'x' })
+  const third = await bare.find((entry) => entry.name === 'sonata-caption').handler({ agent: bareAgent, rawInput: 'x' })
   assertEqual(third.kind, 'success', 'injection works without the goals service')
   assert(!third.text.includes('开目标'), 'and it does not claim a goal')
   rmSync(store, { recursive: true, force: true })
@@ -1443,14 +1443,14 @@ test('every command declares a surface, and read-only means empty writes', () =>
     assertEqual(typeof entry.spawns, 'boolean', `${name} declares spawns`)
     assert(Array.isArray(entry.skills), `${name} declares skills`)
   }
-  for (const name of ['code-audit', 'code-merge', 'code-ask']) {
+  for (const name of ['sonata-audit', 'sonata-merge', 'sonata-ask']) {
     assertEqual(SURFACE[name].writes.length, 0, `${name} is read-only`)
     assert(!SURFACE[name].tools.includes('write'), `${name} has no writer tool`)
     assert(!SURFACE[name].tools.includes('subagent'), `${name} cannot fan out`)
   }
-  assertEqual(SURFACE['code-caption'].spawns, true, 'caption is the one role that dispatches')
-  assertEqual(SURFACE['code-spec'].writes.join(','), 'docs/spec/**', 'spec writes under docs/spec')
-  assertEqual(SURFACE['code-product'].writes.join(','), 'docs/design/**', 'product writes under docs/design')
+  assertEqual(SURFACE['sonata-caption'].spawns, true, 'caption is the one role that dispatches')
+  assertEqual(SURFACE['sonata-spec'].writes.join(','), 'docs/spec/**', 'spec writes under docs/spec')
+  assertEqual(SURFACE['sonata-product'].writes.join(','), 'docs/design/**', 'product writes under docs/design')
 })
 test('merge: hunk ranges are base coordinates and adjacency counts as a conflict', () => {
   // Same lines: git conflicts, a person must choose.
@@ -1580,7 +1580,7 @@ test('caption: the gate is a service — command, argv, record, summary', () => 
   assertEqual(parseGateRuns(twice).at(-1).exitCode, 1, 'and the newest is last')
 })
 
-test('caption: `/code-caption gate` refuses before it runs anything', async () => {
+test('caption: `/sonata-caption gate` refuses before it runs anything', async () => {
   const store = join(ROOT, 'tmp', 'caption-gate-cmd')
   rmSync(store, { recursive: true, force: true })
   const definition = captionDefinition({ reportDirectory: store, ledgerDirectory: join(store, 'ledgers') })
@@ -1759,8 +1759,8 @@ await testAsync('status: an injected protocol reports itself instead of "undefin
     followup: () => {},
   }
 
-  await registered.get('code-caption').handler({ agent, rawInput: 'do something' })
-  const status = await registered.get('code-status').handler({ agent, rawInput: '' })
+  await registered.get('sonata-caption').handler({ agent, rawInput: 'do something' })
+  const status = await registered.get('sonata-status').handler({ agent, rawInput: '' })
 
   assertEqual(status.kind, 'success', 'kind')
   assert(!status.text.includes('undefined'), `no undefined may reach the person: ${status.text}`)
@@ -1839,7 +1839,7 @@ test('audit: the five states are closed and fake is proven by an absent caller',
 
 test('review: an in-session run writes Markdown, not the envelope', () => {
   // The shell appends "write the report for a human in Markdown" to every inline
-  // structured run — which is `/code-review`'s default. The persona used to say
+  // structured run — which is `/sonata-review`'s default. The persona used to say
   // "one JSON object and nothing else", so the two instructions contradicted each
   // other on the most common path.
   const text = read('agents/review/AGENT.md')
@@ -1966,7 +1966,7 @@ await testAsync('spec: verify and archive are sub-words, and archive needs an id
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, { reportDirectory: join(ROOT, 'tmp', 'spec-def') })
-  const definition = registered.find((entry) => entry.name === 'code-spec')
+  const definition = registered.find((entry) => entry.name === 'sonata-spec')
   const steered = []
   const agent = { session: { header: { cwd: ROOT } }, steer: (message) => steered.push(message) }
 
@@ -2017,13 +2017,13 @@ test('spec and product refuse each other\'s job', () => {
   // altitude: product decides *what* to build, spec decides *what done means* for one item of it.
   // Each persona has to refuse the other's decision by name, or a model will happily do both.
   const spec = read('agents/spec/AGENT.md')
-  for (const marker of ['Not a priority call', 'Not a scope decision', '/code-product']) {
+  for (const marker of ['Not a priority call', 'Not a scope decision', '/sonata-product']) {
     assert(spec.includes(marker), `spec must hand the product decision back: missing ${marker}`)
   }
   assert(spec.includes('never invent a need'), 'an empty command asks for the need instead of inventing one')
 
   const product = read('agents/product/AGENT.md')
-  for (const marker of ['does not write the change', '/code-spec', 'SHALL']) {
+  for (const marker of ['does not write the change', '/sonata-spec', 'SHALL']) {
     assert(product.includes(marker), `product must hand the acceptance criteria over: missing ${marker}`)
   }
 })
@@ -2045,7 +2045,7 @@ function productDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-product')
+  return registered.find((definition) => definition.name === 'sonata-product')
 }
 
 function auditDefinition(config = {}) {
@@ -2056,7 +2056,7 @@ function auditDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-audit')
+  return registered.find((definition) => definition.name === 'sonata-audit')
 }
 
 test('audit: registered as a read-only command with no report flag', () => {

@@ -20,7 +20,7 @@ the open-questions section. Do not tick a line you did not check.
 
 - [ ] Every row of the feature card has a state and an evidence cell; nothing says
       "should already be implemented".
-- [ ] The capability states come from `/code-audit` or are marked `unconfirmed`;
+- [ ] The capability states come from `/sonata-audit` or are marked `unconfirmed`;
       none was inferred from a README, a comment, or a test name.
 - [ ] Every numeric claim in the documents came from a command's output, and every
       claim about current behaviour carries `file:line`.

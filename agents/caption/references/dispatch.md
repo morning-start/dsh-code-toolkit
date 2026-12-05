@@ -40,14 +40,14 @@ wins. A child that needs a shared file reports the need instead of editing it.
 | --- | --- |
 | Analysis of an area | `subagent` |
 | A build slice with disjoint paths | `subagent` |
-| The slice *is* a review / simplify / scrub pass | `/code-review sub`, `/code-simplify sub`, `/code-scrub sub` |
+| The slice *is* a review / simplify / scrub pass | `/sonata-review sub`, `/sonata-simplify sub`, `/sonata-scrub sub` |
 
 - **One mechanism per slice.** Hand-rolling a review brief for paths you also pass to
-  `/code-review sub` produces two reports of one change and no way to choose between them.
+  `/sonata-review sub` produces two reports of one change and no way to choose between them.
 - **The child does not see this conversation.** `subagent` starts empty: task, paths, gate and
   output shape go in the prompt. `subagent_fork` inherits history — use it only when the slice
   needs that history, and say which part to trust.
-- **The plugin's own `sub` runs are single-flight.** A second `/code-review sub` in one session
+- **The plugin's own `sub` runs are single-flight.** A second `/sonata-review sub` in one session
   is refused while one runs; wait for the report or cancel. Your `subagent` dispatches are not
   capped that way — the cap is your write-set discipline.
 - **`workflow` has a bar**: the person explicitly asks for a workflow, or the wave is large

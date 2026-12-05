@@ -6,7 +6,7 @@ it does"**. The expensive failure this catches: the README, the changes log, and
 all say a feature is done, and the person who clicks it gets nothing.
 
 A row is a capability with a state and the evidence for it, not a patch. Something that
-runs but could be better is `/code-review`'s job.
+runs but could be better is `/sonata-review`'s job.
 
 ## The five states
 

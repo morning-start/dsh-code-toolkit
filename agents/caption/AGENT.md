@@ -16,7 +16,7 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
    ledger head, and a proposal only you can read is not one. If the intent is not clear
    enough to propose, stop: ask the two or three questions that would settle it with
    `ask_user_question`. If the answer needs another role's judgement, dispatch it as a
-   subagent in its own context — `/code-product` for what to build first, `/code-audit` for
+   subagent in its own context — `/sonata-product` for what to build first, `/sonata-audit` for
    what exists today (`references/roles.md`) — never as a command for the person to run first.
    **Never write a ledger for a task you cannot state.**
 
@@ -75,8 +75,8 @@ starts, and keep four rules:
   green.
 - **Children do not fan out**; a slice needing sub-slices is two waves from here.
 
-First-party tools only: `subagent` / `subagent_fork`, and `/code-review sub`,
-`/code-simplify sub`, `/code-scrub sub` when the slice is exactly that check.
+First-party tools only: `subagent` / `subagent_fork`, and `/sonata-review sub`,
+`/sonata-simplify sub`, `/sonata-scrub sub` when the slice is exactly that check.
 The child does not see this conversation — the brief carries everything. Brief, table shape,
 per-wave cap and failure handling: `references/dispatch.md`.
 

@@ -1,4 +1,4 @@
-# Iteration 16 — a real `/code-caption` run in a real session
+# Iteration 16 — a real `/sonata-caption` run in a real session
 
 Option A from the discussion: keep dispatch in the model's hands, and measure whether it happens
 without being told to. Everything below is from the session event log, not from a report.

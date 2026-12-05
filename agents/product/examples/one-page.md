@@ -19,7 +19,7 @@ Request: "这个插件还缺什么？" — one sentence, no repository named, a 
 > 2. `half` — nothing validates the *result* of a fix; a review that fixes and never
 >    re-runs the gate reports done. `src/command.js:281` records the body without a
 >    verification field.
-> 3. `broken` — `/code-status` reads the journal, but an inline run writes
+> 3. `broken` — `/sonata-status` reads the journal, but an inline run writes
 >    `submitted` and never `finished`; the status lies after a long run.
 >
 > **Five scenarios, one failure form each**

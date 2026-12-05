@@ -156,7 +156,7 @@ Twelve cross-cutting rules — prove it works, subtract first, root cause, bound
 premise — are in `../../../shared/principles.md`. One page; worth reading when a step is not paying.
 ## One goal per session — and it points at the latest run
 
-The service refuses a second goal while one is unfinished, so a second `/code-caption` in the same
+The service refuses a second goal while one is unfinished, so a second `/sonata-caption` in the same
 session **re-points** the existing goal at the new task (objective and round cap edited, same goal
 id). Two consequences worth knowing:
 

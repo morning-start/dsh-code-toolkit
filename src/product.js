@@ -4,7 +4,7 @@
  * The skill this protocol comes from grades its own answer by effort: a
  * thirty-minute judgement, a half-day design, a full plan. That is worth keeping,
  * but not as a config option nobody reads — it is the first word of the command,
- * so `/code-product quick` and `/code-product` are different sizes of answer.
+ * so `/sonata-product quick` and `/sonata-product` are different sizes of answer.
  *
  * Only the first word is a tier: a task that happens to contain "quick" later in
  * the sentence is not silently re-sized.

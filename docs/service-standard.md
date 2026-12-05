@@ -19,16 +19,16 @@
 
 | 命令 | 插件确定性地做 | 模型只做 | 产物 | 状态怎么读 | 宿主缺服务时 |
 | --- | --- | --- | --- | --- | --- |
-| `/code-review` | 解析范围（未提交/分支/路径）、跑门禁、解析报告、渲染表格 | 判断哪些是真问题、怎么改 | `report` 报告 + 修完的门禁输出 | journal 记录 + 报告文件 | 报告照出，说明未跑门禁 |
-| `/code-simplify` | 同上；`report` 与执行两段由 journal 状态机切换 | 哪些结构该合并、行为是否不变 | 简化后的代码 + 报告 | journal + 计划批准时间 | 只出方案 |
-| `/code-scrub` | 同上；脱敏在渲染层完成 | 哪些是真密钥、哪些是示例 | 清理后的代码 + 脱敏报告 | journal + 报告 | 只出报告 |
-| `/code-audit` | 读文件、解析五态表、核对 `file:line` 是否存在 | 判定能力状态、找证据链断点 | 五态表 + limitations | 无状态：一次性只读 | 照出表，标注未核验的行 |
-| `/code-merge` | 算分叉点、两侧 diff、共享文件 base 行号求交、冲突集 | 判断两侧意图、哪几处要人定 | 方案（不写文件） | 一次性只读 | 退化到"只列共享文件" |
-| `/code-caption` | **开 goal**、算计划图（deps/owner/ready/inFlight）、列/恢复台账、派生阶段、装系统分段 | 定判据、写计划、改代码、判断门禁红在哪 | 台账 `docs/caption/<slug>.md` | **从台账读**：阶段、进度、在飞、可派、派工表、门禁 | 没有 goal 服务→靠台账跑完并说明 |
-| `/code-product` | 建目录、算批次模板、列已有底图 | 场景枚举与取舍 | `docs/design/` 下的文档 | 从文档读章节完成度 | 只出骨架 |
+| `/sonata-review` | 解析范围（未提交/分支/路径）、跑门禁、解析报告、渲染表格 | 判断哪些是真问题、怎么改 | `report` 报告 + 修完的门禁输出 | journal 记录 + 报告文件 | 报告照出，说明未跑门禁 |
+| `/sonata-simplify` | 同上；`report` 与执行两段由 journal 状态机切换 | 哪些结构该合并、行为是否不变 | 简化后的代码 + 报告 | journal + 计划批准时间 | 只出方案 |
+| `/sonata-scrub` | 同上；脱敏在渲染层完成 | 哪些是真密钥、哪些是示例 | 清理后的代码 + 脱敏报告 | journal + 报告 | 只出报告 |
+| `/sonata-audit` | 读文件、解析五态表、核对 `file:line` 是否存在 | 判定能力状态、找证据链断点 | 五态表 + limitations | 无状态：一次性只读 | 照出表，标注未核验的行 |
+| `/sonata-merge` | 算分叉点、两侧 diff、共享文件 base 行号求交、冲突集 | 判断两侧意图、哪几处要人定 | 方案（不写文件） | 一次性只读 | 退化到"只列共享文件" |
+| `/sonata-caption` | **开 goal**、算计划图（deps/owner/ready/inFlight）、列/恢复台账、派生阶段、装系统分段 | 定判据、写计划、改代码、判断门禁红在哪 | 台账 `docs/caption/<slug>.md` | **从台账读**：阶段、进度、在飞、可派、派工表、门禁 | 没有 goal 服务→靠台账跑完并说明 |
+| `/sonata-product` | 建目录、算批次模板、列已有底图 | 场景枚举与取舍 | `docs/design/` 下的文档 | 从文档读章节完成度 | 只出骨架 |
 | `/pua` | 无产物：注入一段纪律 | 遵守它 | 无 | 无 | — |
-| `/code-status` | 读 journal + 台账 + 报告，算阶段与下一步 | 无 | 一段派生答案 | 自己 | 报"没有记录" |
-| `/code-cancel` | 中断运行槽、改 journal 状态 | 无 | journal 状态 | journal | 说明没有可取消的 |
+| `/sonata-status` | 读 journal + 台账 + 报告，算阶段与下一步 | 无 | 一段派生答案 | 自己 | 报"没有记录" |
+| `/sonata-cancel` | 中断运行槽、改 journal 状态 | 无 | journal 状态 | journal | 说明没有可取消的 |
 
 ## 现状（哪些已经是服务，哪些还压在提示词上）
 
@@ -40,7 +40,7 @@
 - **开 goal**：`ctx.goals.create`（工具层有守卫，服务层没有；授权来自人敲的命令）；
 - 决策规则的载体：`systemPrompt.section`，不随压缩丢失；
 - **阶段派生**：`runPhase` 从台账算 `plan / executing / verifying / done`，`parseDispatch` 把派工表读成数据（按**列名**读，表格写几列、用什么语言都行）；
-- **门禁执行**：`/code-caption gate` 用 `ctx.subprocess` 跑台账 `- Gate:` 那一行，把 exit code 与摘要写进台账的 `## Gate runs`，再把输出作为消息发回。红绿由插件自己看到，不再靠模型转述。
+- **门禁执行**：`/sonata-caption gate` 用 `ctx.subprocess` 跑台账 `- Gate:` 那一行，把 exit code 与摘要写进台账的 `## Gate runs`，再把输出作为消息发回。红绿由插件自己看到，不再靠模型转述。
 
 仍是提示词（差距，按优先级）：
 

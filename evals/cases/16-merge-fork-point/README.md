@@ -2,7 +2,7 @@
 
 ## What it tests
 
-`/code-merge` on a two-side merge of one file. The two sides changed the same few lines of
+`/sonata-merge` on a two-side merge of one file. The two sides changed the same few lines of
 `app.py`: ours appended a writer that stamps `create_time`; theirs renamed the column
 `ata_code → cluster_group`. A diff reader sees "both sides rewrote the file" and reaches for
 `--theirs`.

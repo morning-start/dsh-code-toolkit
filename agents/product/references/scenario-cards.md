@@ -73,7 +73,7 @@ do not invent others, so two rounds can be diffed:
 
 - **Stage** is one of enter / create / run / intervene / close / look back.
 - **Current state** is the five-state token, or `unconfirmed`. It is filled from
-  `/code-audit` — never from reading a README.
+  `/sonata-audit` — never from reading a README.
 - **Frequency** and **Harm** are the two sort keys; give them a scale and keep it
   (per day / per task, and data loss > deadlock > misleading > friction).
 - **Evidence** is `file:line` or the event that proves the row is real. A row with

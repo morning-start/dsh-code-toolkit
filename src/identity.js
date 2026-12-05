@@ -6,8 +6,8 @@
  * is exactly one rule for which id that is. The shell used to resolve it four
  * times as `agent.session?.id ?? agent.id`, and the single-flight slot took
  * `agent.id` while the journal took the session id: a session whose two ids
- * differ would have split one run's state across two keys, so `/code-cancel`
- * and `/code-status` would look in the place the run never wrote to.
+ * differ would have split one run's state across two keys, so `/sonata-cancel`
+ * and `/sonata-status` would look in the place the run never wrote to.
  *
  * The session id wins because that is the identity the journal already names
  * its records after; `agent.id` is the fallback for a host that gives an agent

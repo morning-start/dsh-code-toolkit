@@ -39,7 +39,7 @@ the thing being asked for:
 
 | Stage | What it produces | Its refusal |
 | --- | --- | --- |
-| 1. 方案 — the approach | what changes, where, why, what is not done | too vague to state? ask the two or three questions, or name the command that answers it first (`/code-design`, `/code-audit`) and say what you would do |
+| 1. 方案 — the approach | what changes, where, why, what is not done | too vague to state? ask the two or three questions, or name the command that answers it first (`/code-design`, `/sonata-audit`) and say what you would do |
 | 2. goal | one objective sentence + the criteria | not asked to run to completion → do not open a goal |
 | 3. small tasks | ordered outcomes, each with its check | an item needing two gates is two items |
 | 4. one item at a time | observe → act → verify → record → commit | a red gate is data, not a reason to skip ahead |
@@ -49,7 +49,7 @@ the thing being asked for:
 Stage 1 is the one that was missing in every earlier version: caption would take any input
 and open a ledger, so a vague request became a ledger of activity. Now a task it cannot
 state is refused, with the handoff named. That also closes the loop with `/code-design`,
-which ends by handing approved batches to `/code-caption`.
+which ends by handing approved batches to `/sonata-caption`.
 
 ## The shared spine
 
@@ -68,7 +68,7 @@ product *is* the proposal, status and cancel have no proposal at all.
 ## What is tested
 
 Markers in the persona: the goal rules (`create_goal`, `update_goal`), the projection rule
-(`todo_write`, `The ledger wins`), the routing rule (`/code-design`, `/code-audit`,
+(`todo_write`, `The ledger wins`), the routing rule (`/code-design`, `/sonata-audit`,
 `Never write a ledger for a task you cannot state`), the approval gate, and the two
 governance rules from iteration 8. In the reference: `## The plan block`, `## The goal and
 the task list`, `get_goal`, `blocked_reason`. 134 checks still pass; the persona is 8 337

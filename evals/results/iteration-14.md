@@ -74,7 +74,7 @@ changes behaviour in a real session is exactly the next measurement — it is no
 
 ## What this round did not measure
 
-- **The goal tier in-session.** Unchanged from iteration 13: one real session, one `/code-caption`.
+- **The goal tier in-session.** Unchanged from iteration 13: one real session, one `/sonata-caption`.
 - **Cost.** No token or wall-time data for one agent versus two.
 - **The three-children cap.** Two ran; three never has.
 - **Whether the shape predicate over-fires.** Every fixture so far had genuinely disjoint packages.

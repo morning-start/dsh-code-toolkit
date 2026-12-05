@@ -16,7 +16,7 @@ Fixed prefixes, so the same file has the same place in every project:
 | `01-目标与资源.md` | goal tree, resource model, the three iron rules, the not-doing line | always |
 | `02-角色与场景.md` | role table, permission matrix, scenario list, P0 cards | default and full |
 | `03-修复方案.md` | batch table, gate, not-doing table, progress table | always |
-| `04-能力审计.md` | the five-state table with `file:line` | when `/code-audit` was run |
+| `04-能力审计.md` | the five-state table with `file:line` | when `/sonata-audit` was run |
 | `05-模型与端口.md` | models, ports, invariants, admission reasons | new builds only |
 | `06-决策记录.md` | the D table: number, decision, impact, supersedes | from the second design round on |
 | `07-封闭集.md` | event types and error codes, each with its trigger | when the product has any |
@@ -66,6 +66,6 @@ spent a day on a feature that will change.
 ## After approval
 
 The last file written is `03-修复方案.md`, and its first table is the batch table.
-That table is the task for `/code-caption`: one batch, one commit, a gate that can
+That table is the task for `/sonata-caption`: one batch, one commit, a gate that can
 go red. Do not start batch 1 yourself, and do not "just do the small one first" —
 the approval covers the plan, not the execution.

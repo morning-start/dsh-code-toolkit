@@ -59,7 +59,7 @@ Program（全局方案，一次写清）        docs/caption/<slug>.md 的 ## Pr
 1. **只接一次**：把已接力的 stage 编号记在内存（`Map<sessionId, Set<stage>>`），同一 stage 不重复建。
 2. **上限**：`maxStages`（默认 12，`0` 关闭接力），超过就停并在回执里说「已接 N 阶段，到此为止」。
 3. **格式坏不接**：解析失败 → 不发问、不重试，只记一条 journal。
-4. **人在中途换任务**：`/code-caption` 重新生成 Program 时，旧 Program 标 `superseded`（整段标题改成
+4. **人在中途换任务**：`/sonata-caption` 重新生成 Program 时，旧 Program 标 `superseded`（整段标题改成
    `## Program (superseded 2026-12-05T…)`），解析器只认最新的那一段——否则两套 stage 交错。
 
 ## persona 侧（三处改动，不改契约表）
@@ -78,7 +78,7 @@ Program（全局方案，一次写清）        docs/caption/<slug>.md 的 ## Pr
 | 接力太快：exit 没达成也 complete | 模型偷懒 | objective 里带 exit 原文；完成前要求贴证据；回执写明「已接力到 Stage N」让人一眼看出越级 |
 | 接力风暴（每轮都建） | 无去重 | 守卫 1 + 2；同一 stage 只接一次 |
 | 两套 Program 交错 | 换任务没标 superseded | 守卫 4；解析器只认最后一段 |
-| 台账找不到 | 首次运行还没写 | 不接力，正常（第一次是 `/code-caption` 自己开的 goal） |
+| 台账找不到 | 首次运行还没写 | 不接力，正常（第一次是 `/sonata-caption` 自己开的 goal） |
 
 ## 测试（确定性，不需要模型）
 

@@ -83,7 +83,7 @@ Function | Serves which scenario | Where it lands today | Capability state | Evi
 - **Serves which scenario** is an id from the scenario list. A function with no
   scenario is a candidate for the not-doing table.
 - **Where it lands today** is the entry point or the file, not "the backend".
-- **Capability state** is one of the five tokens, and it comes from `/code-audit`,
+- **Capability state** is one of the five tokens, and it comes from `/sonata-audit`,
   not from reading the README. If no audit was run, the state is `unconfirmed` and
   the evidence column says why.
 - **Evidence** is `file:line` for anything not `missing`. A row that says "should

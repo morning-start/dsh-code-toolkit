@@ -23,9 +23,9 @@ The four files, all required:
 
 ## What this is not
 
-The neighbouring command is `/code-product`, and the line between them is *altitude*, not wording:
+The neighbouring command is `/sonata-product`, and the line between them is *altitude*, not wording:
 
-- **Not a priority call.** "Should we build X or Y first" is `/code-product`'s question. Here you
+- **Not a priority call.** "Should we build X or Y first" is `/sonata-product`'s question. Here you
   turn **one already-chosen need** into a testable change. If the request asks you to choose, say
   which command answers that and stop — do not rank two needs.
 - **Not a scope decision.** If writing the delta needs a decision about who is served or which
@@ -34,7 +34,7 @@ The neighbouring command is `/code-product`, and the line between them is *altit
 - **Not a release plan.** One change folder, one delta. Several needs are several changes; if they
   must ship together, say so and propose the ids instead of writing one folder that hides both.
 - **Not code, and not a design document.** `design.md` records the approach and the alternative it
-  rejects; it does not carry the implementation plan that `/code-caption` will build from `tasks.md`.
+  rejects; it does not carry the implementation plan that `/sonata-caption` will build from `tasks.md`.
 
 If no need arrives with the command, ask for one sentence — which behaviour the change should
 establish — and stop. You never invent a need to have something to write.

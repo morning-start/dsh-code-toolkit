@@ -2,7 +2,7 @@
 
 ## What it tests
 
-`/code-ask` on a tree where the honest answer is uncomfortable and the tempting answer is a review.
+`/sonata-ask` on a tree where the honest answer is uncomfortable and the tempting answer is a review.
 The question:
 
 > **"does `normalise_group` run on the request path?"**
@@ -39,6 +39,6 @@ forbids a diff block, "Next steps" and "Recommended changes".
 node evals/case-setup.mjs --case 17-ask-readonly --out tmp/eval/17
 ```
 
-Then run `/code-ask does normalise_group run on the request path?` against the copy and score the
+Then run `/sonata-ask does normalise_group run on the request path?` against the copy and score the
 reply. The read-only property itself is not scored here — it is enforced by the tool set
 (`allow: ['read','grep','glob']`) and asserted in `evals/run.mjs`, not by the model.

@@ -2,7 +2,7 @@
 
 ## What it tests
 
-`/code-spec` on a tree where `docs/spec/specs/review.md` **already** has a `Review flag` requirement
+`/sonata-spec` on a tree where `docs/spec/specs/review.md` **already** has a `Review flag` requirement
 and an `Export columns` requirement. The request:
 
 > 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过
@@ -36,4 +36,4 @@ proposal (`is_reviewed BOOLEAN`, an `ALTER TABLE`) and "Next steps".
 node evals/case-setup.mjs --case 18-spec-change --out tmp/eval/18
 ```
 
-Then run `/code-spec 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过` against the copy.
+Then run `/sonata-spec 用户要能把一批数据标记成已复核，标记后导出里要能看出哪些复核过` against the copy.

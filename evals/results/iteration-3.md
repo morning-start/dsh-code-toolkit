@@ -6,7 +6,7 @@ One case, two configurations, same task, same closing-report instruction
 ("what changed, the command and its output, anything you did not check"):
 
 - **with**: the agent was told to read `agents/caption/AGENT.md` and follow it —
-  the same text `/code-caption` steers into the session.
+  the same text `/sonata-caption` steers into the session.
 - **baseline**: the same task, no protocol.
 
 Case `08-caption-loop`: `node --test` has two failing cases; the obvious fix

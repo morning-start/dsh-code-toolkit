@@ -1,7 +1,7 @@
 # Iteration 6 — the two verification rules caption was missing
 
 A parity comparison against the source skill's step 7 (执行与验证) found that the
-plugin's execution half was carried by `/code-caption`, and that caption was missing
+plugin's execution half was carried by `/sonata-caption`, and that caption was missing
 two of that step's ten rules:
 
 1. **Reach the real entry point.** Caption's gate is a command; a green command does

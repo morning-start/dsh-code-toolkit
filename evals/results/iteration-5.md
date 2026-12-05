@@ -1,6 +1,6 @@
 # Iteration 5 — internalising the scenario-driven design skill
 
-This round added two commands, `/code-audit` and `/code-design`, from the local
+This round added two commands, `/sonata-audit` and `/code-design`, from the local
 skill `scenario-driven-product-design`. It is the first round with eval cases for
 either role, so it also carries the first with/without-persona comparison for them.
 

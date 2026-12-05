@@ -32,7 +32,7 @@ trap.
 ## What this changes in a plan
 
 - **A state with an owner becomes a permission question** — who may move it, and what does the
-  matrix say (that is `/code-product`'s role table).
+  matrix say (that is `/sonata-product`'s role table).
 - **An illegal twin is a scenario**, so it lands in the spec delta, not in a code comment.
 - **A transition nobody triggers is a task that will not be done by accident.** Name the entry point
   in the task or drop the transition.

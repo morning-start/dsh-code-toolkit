@@ -36,7 +36,7 @@ personas never named a single host tool.
 
 **Never tell a persona to spawn when the plugin already spawned for it.** `review sub`,
 `simplify sub` and `scrub sub` are spawned by `src/runtime.js`; a persona that names `subagent`
-would make the child fan out from inside the isolation the plugin just built. Only `/code-caption`
+would make the child fan out from inside the isolation the plugin just built. Only `/sonata-caption`
 runs in the person's session and therefore dispatches. A test now fails if `review`, `simplify` or
 `scrub` mentions `subagent` at all.
 
@@ -48,7 +48,7 @@ Five candidates looked like wins and were not (full argument in `docs/tooling-ma
   needs a decision with three outcomes, which is `userQuestions`.
 - `ctx.workspaceChanges` for scope — it serves the recorder's per-turn diffs; our scopes name a
   branch, a commit or a count.
-- `ctx.actionCards` for `/code-status` — a UI projection with verbs, for text that is already
+- `ctx.actionCards` for `/sonata-status` — a UI projection with verbs, for text that is already
   readable.
 - `ctx.agentTeams` for the caption plan — a board keyed to the Lead session; the ledger is a file
   in a repository.

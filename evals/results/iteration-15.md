@@ -17,12 +17,12 @@ function hasDirectHumanInput(ctx, execution) {
 ```
 
 Two disqualifiers, and a plugin-delivered message satisfies neither: its `source.kind` is
-`morning-start-code-toolkit`, and a spawned child's `origin` is `subagent`. Four live runs, four
+`morning-start-sonata`, and a spawned child's `origin` is `subagent`. Four live runs, four
 refusals, one sentence.
 
 The **service** behind those tools has no such gate — `ctx.goals.create(agent, { objective,
 maxGoalRounds })` only refuses a second unfinished goal. The authority it relies on is the person's
-keystroke on `/code-caption`; the command acts for them, which is the same authority that lets this
+keystroke on `/sonata-caption`; the command acts for them, which is the same authority that lets this
 plugin register the command at all.
 
 ## How it was tested without a human typing
@@ -37,7 +37,7 @@ without sending it to the model". A throwaway probe plugin in `tmp/probe-plugin`
 Three events from the sandbox session log (`~/.dsh/sessions/…-tmp-probe-cmd/…session.v4.jsonl.zstd`):
 
 ```json
-{"type":"command/run","data":{"name":"code-caption","args":" make the demo work","source":{"kind":"user"}}}
+{"type":"command/run","data":{"name":"sonata-caption","args":" make the demo work","source":{"kind":"user"}}}
 {"type":"goal/change","data":{"operation":"create","goal":{"objective":"make the demo work\n\nWork through the caption loop: …","phase":"active","maxGoalRounds":1}}}
 {"type":"command/done","data":{"kind":"success","text":"已装入 caption 循环：… · 两条决策规则已装进系统提示（不随压缩丢失） · 已替你在本会话开目标（最多 1 轮自动续跑，`update_goal complete` 收口）"}}
 ```

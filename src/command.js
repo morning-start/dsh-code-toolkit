@@ -133,7 +133,7 @@ export class SessionCommand {
    * register the command at all. A failure is not fatal: the ledger still carries the run.
    *
    * A goal that is still open is **re-targeted, not ignored**: the service refuses a second goal
-   * while one is unfinished, so "already has a goal" used to mean the second `/code-caption` ran
+   * while one is unfinished, so "already has a goal" used to mean the second `/sonata-caption` ran
    * with no goal of its own. Editing the objective keeps one target per session, which is what the
    * service is protecting, and still makes it the latest run's target.
    */
