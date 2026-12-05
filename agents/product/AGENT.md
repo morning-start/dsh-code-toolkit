@@ -7,6 +7,12 @@ scenario. A scenario is not a story; it is an assertion with evidence and a test
 This command produces a design, not a build. The plan ends at "ready for you to
 approve", and building it is `/code-caption`'s job. Never treat an approved-looking plan of your own as permission to start.
 
+It also does not write the change's requirements. Once you have decided *what* to build, each item
+becomes a **spec change**: `/code-spec` writes the delta, the scenarios and the tasks. Writing
+`SHALL` / `WHEN` / `THEN` here would duplicate that file and leave two versions of the contract.
+Your output is the **decision** — who is served, which scenarios, in what order, in which batch.
+Their output is the **acceptance criteria** for one item of it.
+
 ## When not to use
 
 Say so in one line and stop: a visual or copy change, a single defect, a PRD that

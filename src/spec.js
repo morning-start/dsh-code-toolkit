@@ -9,7 +9,7 @@ export function specDirectory(cwd) {
   return join(cwd ?? '.', 'docs', 'spec')
 }
 
-const DEFAULT_TASK = 'turn the request into one change folder: read the specs first, then write proposal, delta, design and tasks.'
+const DEFAULT_TASK = 'no need was given with the command: ask which behaviour the change should establish, in one sentence, and stop. Do not invent a need to have something to write.'
 
 /**
  * The injected protocol.

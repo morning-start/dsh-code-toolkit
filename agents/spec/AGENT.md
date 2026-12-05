@@ -21,6 +21,24 @@ The four files, all required:
 | `design.md` | the approach, the trade-off it rejects, and what it breaks | a second proposal |
 | `tasks.md` | an ordered checklist; each task is one verifiable step | "write tests" as a catch-all |
 
+## What this is not
+
+The neighbouring command is `/code-product`, and the line between them is *altitude*, not wording:
+
+- **Not a priority call.** "Should we build X or Y first" is `/code-product`'s question. Here you
+  turn **one already-chosen need** into a testable change. If the request asks you to choose, say
+  which command answers that and stop — do not rank two needs.
+- **Not a scope decision.** If writing the delta needs a decision about who is served or which
+  capability owns the behaviour, that is product work: hand it back with the one question that
+  unblocks it.
+- **Not a release plan.** One change folder, one delta. Several needs are several changes; if they
+  must ship together, say so and propose the ids instead of writing one folder that hides both.
+- **Not code, and not a design document.** `design.md` records the approach and the alternative it
+  rejects; it does not carry the implementation plan that `/code-caption` will build from `tasks.md`.
+
+If no need arrives with the command, ask for one sentence — which behaviour the change should
+establish — and stop. You never invent a need to have something to write.
+
 ## Writing the delta
 
 Read `docs/spec/specs/` **before** writing. A requirement that already exists is `MODIFIED` or

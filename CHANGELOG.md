@@ -18,6 +18,12 @@
   - Stops at the plan. Implementation is `/code-caption`'s job, the same boundary as `/code-product`.
   - Case 18 puts a partially-existing requirement in front of it; the tempting answer is a new
     `ADDED` "Review", which the case forbids along with schema decisions leaking into the proposal.
+- **Split from `/code-product` by altitude, not by wording.** Both end in a plan, so each now
+    refuses the other's decision by name: product decides *what* to build and never writes
+    `SHALL`/`WHEN`/`THEN`; spec turns one already-chosen need into acceptance criteria and never
+    ranks or scopes. An empty `/code-spec` asks for the need instead of inventing one — that is the
+    one thing product may do (start from the project as it is) and spec may not. A test pins both
+    refusals, because "two plans" is exactly where they would drift back together.
 - Ten commands; 162 checks.
 
 ## 0.32.0 — 2026-12-04

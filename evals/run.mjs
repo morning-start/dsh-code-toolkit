@@ -1820,6 +1820,22 @@ test('product: the protocol refuses the wrong task and hands execution away', ()
   }
 })
 
+test('spec and product refuse each other\'s job', () => {
+  // Both end in "a plan awaits approval", which is exactly where they start to blur. The split is
+  // altitude: product decides *what* to build, spec decides *what done means* for one item of it.
+  // Each persona has to refuse the other's decision by name, or a model will happily do both.
+  const spec = read('agents/spec/AGENT.md')
+  for (const marker of ['Not a priority call', 'Not a scope decision', '/code-product']) {
+    assert(spec.includes(marker), `spec must hand the product decision back: missing ${marker}`)
+  }
+  assert(spec.includes('never invent a need'), 'an empty command asks for the need instead of inventing one')
+
+  const product = read('agents/product/AGENT.md')
+  for (const marker of ['does not write the change', '/code-spec', 'SHALL']) {
+    assert(product.includes(marker), `product must hand the acceptance criteria over: missing ${marker}`)
+  }
+})
+
 test('product: the tier is the first word only', () => {
   assertEqual(resolveDesignInput('quick: is offline support worth it').tier, 'quick', 'quick with a colon')
   assertEqual(resolveDesignInput('FULL design the settings page').tier, 'full', 'case-insensitive')
