@@ -25,6 +25,7 @@ import { resolveDesignInput, tierBrief } from '../src/product.js'
 import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
 import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
+import { SURFACE } from '../index.js'
 import { archiveAll, archiveChange, checkChange } from '../src/spec-check.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
@@ -1429,6 +1430,28 @@ test('shared notes exist and are reachable from a persona', () => {
   }
 })
 
+test('every command declares a surface, and read-only means empty writes', () => {
+  // An undeclared surface is the dangerous state: it silently means "every tool". The table is
+  // declarative today, so this test is the only thing keeping it honest.
+  assert(SURFACE && typeof SURFACE === 'object', 'index.js exports the surface table')
+  const names = Object.keys(SURFACE)
+  assertEqual(names.length, 12, `twelve commands: ${names.join(', ')}`)
+  for (const name of names) {
+    const entry = SURFACE[name]
+    assert(Array.isArray(entry.tools), `${name} declares tools`)
+    assert(Array.isArray(entry.writes), `${name} declares writes ([] for read-only)`)
+    assertEqual(typeof entry.spawns, 'boolean', `${name} declares spawns`)
+    assert(Array.isArray(entry.skills), `${name} declares skills`)
+  }
+  for (const name of ['code-audit', 'code-merge', 'code-ask']) {
+    assertEqual(SURFACE[name].writes.length, 0, `${name} is read-only`)
+    assert(!SURFACE[name].tools.includes('write'), `${name} has no writer tool`)
+    assert(!SURFACE[name].tools.includes('subagent'), `${name} cannot fan out`)
+  }
+  assertEqual(SURFACE['code-caption'].spawns, true, 'caption is the one role that dispatches')
+  assertEqual(SURFACE['code-spec'].writes.join(','), 'docs/spec/**', 'spec writes under docs/spec')
+  assertEqual(SURFACE['code-product'].writes.join(','), 'docs/design/**', 'product writes under docs/design')
+})
 test('merge: hunk ranges are base coordinates and adjacency counts as a conflict', () => {
   // Same lines: git conflicts, a person must choose.
   assertEqual(classify([{ start: 37, end: 51 }], [{ start: 45, end: 45 }]), 'same', 'overlapping ranges')

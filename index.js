@@ -647,3 +647,27 @@ export function apply(ctx, config = {}) {
 
   for (const command of commands) command.register(ctx)
 }
+
+/**
+ * The surface each role is allowed to have: tools it can see, paths it may write, whether it can
+ * dispatch further, and the skills it may load.
+ *
+ * Enforcement is partial and the doc says so: `tools` masks a spawned child (the same path as
+ * `allow`), while an in-session (`inject`) command keeps the session's own tool set — the plugin
+ * cannot narrow the host session it is injecting into. `writes` and `spawns` are asserted here so
+ * a role that claims to be read-only has to stay read-only in the table too.
+ */
+export const SURFACE = {
+  'code-review': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'code-simplify': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'code-scrub': { tools: ['read', 'grep', 'glob', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
+  'code-audit': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
+  'code-merge': { tools: ['read', 'grep', 'glob', 'bash'], writes: [], spawns: false, skills: [] },
+  'code-ask': { tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] },
+  'code-spec': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/spec/**'], spawns: false, skills: [] },
+  'code-product': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/design/**'], spawns: false, skills: ['ui-design'] },
+  'code-caption': { tools: ['read', 'grep', 'glob', 'bash', 'write', 'subagent', 'wait_agent', 'todo_write'], writes: ['<cwd>/**'], spawns: true, skills: [] },
+  pua: { tools: [], writes: [], spawns: false, skills: [] },
+  'code-status': { tools: [], writes: [], spawns: false, skills: [] },
+  'code-cancel': { tools: [], writes: [], spawns: false, skills: [] },
+}
