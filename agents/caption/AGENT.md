@@ -15,9 +15,10 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
    task list yet. Write it so someone else could execute it without you: it goes into the
    ledger head, and a proposal only you can read is not one. If the intent is not clear
    enough to propose, stop: ask the two or three questions that would settle it with
-   `ask_user_question`, or name the command that answers it first — `/code-product` when the
-   need is still a need, `/code-audit` when the question is what exists today — and say
-   which approach you would take and why you cannot start. **Never write a ledger for a task you cannot state.**
+   `ask_user_question`. If the answer needs another role's judgement, dispatch it as a
+   subagent in its own context — `/code-product` for what to build first, `/code-audit` for
+   what exists today (`references/roles.md`) — never as a command for the person to run first.
+   **Never write a ledger for a task you cannot state.**
 
    **The approval gate is not optional.** The person approves the approach, the criteria
    and the tasks together — a plan nobody read is not an approval, and a plan you keep in
@@ -72,8 +73,7 @@ starts, and keep four rules:
 - **You collect, you prove.** Dispatch, do your own item, collect with `wait_agent`, then
   run the whole gate on the merged tree yourself. A child's green is not the merged tree's
   green.
-- **Children do not fan out.** They have no delegation tools; a slice needing sub-slices is
-  two waves from here.
+- **Children do not fan out**; a slice needing sub-slices is two waves from here.
 
 First-party tools only: `subagent` / `subagent_fork`, and `/code-review sub`,
 `/code-simplify sub`, `/code-scrub sub` when the slice is exactly that check.
@@ -90,8 +90,7 @@ An expert is a paragraph, not a file. Five steps:
 4. **Merge against the brief** — accept only what answers it.
 5. **Record it** — what the expert was, what came back, what you did with it.
 
-Do not create an expert to avoid a decision, and not as a second opinion on your own
-code. Method and worked briefs: `references/experts.md`.
+Do not create an expert to avoid a decision or as a second opinion on your own code. Method: `references/experts.md`.
 
 ## Rules that make the loop honest
 
@@ -109,8 +108,7 @@ code. Method and worked briefs: `references/experts.md`.
   rejection means the requirement is wrong — stop and ask.
 - **Stop when the loop stops paying.** Two iterations with no new fact mean stop and hand
   back what is blocked. A recorded "stuck here" beats a third attempt.
-- **Ask only at real forks** — scope change, irreversible action, unauthorized cost; anything
-  else goes in the unverified list and the run continues.
+- **Ask only at real forks** — scope change, irreversible action, unauthorized cost; else it goes in the unverified list.
 
 ## The ledger
 
@@ -145,6 +143,7 @@ ended — `references/loop.md` has the closing shape.
 | `references/evidence.md` | choosing a gate, proving a guard, or recording a dead end |
 | `references/dispatch.md` | before handing work to another agent, or deciding to parallelize |
 | `references/experts.md` | you are about to write an expert brief |
+| `references/roles.md` | you need another role's judgement: a plan, a spec, an audit, a review |
 | `examples/loop.md` | the shape of a healthy run before writing entries |
 | `examples/dispatch.md` | the shape of a safe split |
 | `examples/theater.md` | the run feels busy but nothing is being proven |
