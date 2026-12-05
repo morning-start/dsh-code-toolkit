@@ -83,3 +83,14 @@ node .agents/skills/agent-creator/scripts/role-report.mjs
 | `references/evaluating.md` | 要建用例、跑对照、写 `iteration-N.md` |
 | `references/optimizing.md` | 要压 `AGENT.md`、搬 references、判断哪些不能删 |
 | `scripts/role-report.mjs` | 优化前的第一步，也是改完的复核 |
+## 第四层：surface
+
+写人格之前先定 surface——它能看见哪些工具、能写哪些路径、能不能派工、能挂哪些技能。**填不出「能不能写」，
+说明还没想清楚这个角色是不是只读。** 用代码声明，别用人格劝：
+
+- 只读角色：`tools` 里没有能改盘的工具，`writes: []`。
+- 能写代码：列路径前缀，不允许「整个仓库」。
+- `spawns: true` 只给编排角色，且每波 ≤ 3。
+- **未声明 surface = 全部工具**，比声明错了更危险。
+
+模板、硬规则、怎么验证，以及「技能能不能按 agent 挂载」这个待确认问题，见 `references/surface.md`。
