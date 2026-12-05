@@ -8,7 +8,7 @@ import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildSpecText, buildVerifyText, specDirectory } from './src/spec.js'
-import { archiveChange, checkChange } from './src/spec-check.js'
+import { archiveAll, archiveChange, checkChange } from './src/spec-check.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/product.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
@@ -401,7 +401,25 @@ export function apply(ctx, config = {}) {
       early: (rawInput, t, context) => {
         const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
         if (word !== 'archive') return undefined
-        if (!id) return { kind: 'error', text: t('spec.needId') }
+        if (!id) {
+          // No id means bulk: every change that passes the shape check. One broken folder must not
+          // block the rest — a tree with one half-written change is the normal state, and refusing
+          // the batch would leave the good ones stuck forever.
+          const all = archiveAll(root)
+          if (!all.total) return { kind: 'error', text: t('spec.nothingToArchive') }
+          const lines = []
+          if (all.archived.length) {
+            lines.push(t('spec.archivedAll')
+              .replace('{n}', String(all.archived.length))
+              .replace('{ids}', all.archived.join(', ')))
+          }
+          if (all.failed.length) {
+            lines.push(t('spec.archiveSkipped')
+              .replace('{n}', String(all.failed.length))
+              .replace('{items}', all.failed.map((entry) => `${entry.id}: ${entry.problems[0]}`).join('\n- ')))
+          }
+          return { kind: all.archived.length ? 'success' : 'error', text: lines.join('\n\n') }
+        }
         const root = specDirectory(context.agent?.session?.header?.cwd)
         const check = checkChange(root, id)
         if (!check.ok) {

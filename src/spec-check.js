@@ -189,6 +189,34 @@ export function mergeDelta(baseText, deltaText) {
   return { text, problems }
 }
 
+/** In-flight changes, oldest name first; `archive/` is not one of them. */
+export function listChanges(root) {
+  const changes = join(root, 'changes')
+  if (!existsSync(changes)) return []
+  return readdirSync(changes, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'archive')
+    .map((entry) => entry.name)
+    .sort()
+}
+
+/**
+ * Archive every change that passes the shape check, and report the ones that do not.
+ *
+ * One broken change must not block the rest: a tree with nine good changes and one half-written
+ * one is the normal state, and refusing the whole batch would leave the good nine stuck forever.
+ */
+export function archiveAll(root, date = new Date().toISOString().slice(0, 10)) {
+  const ids = listChanges(root)
+  const archived = []
+  const failed = []
+  for (const id of ids) {
+    const result = archiveChange(root, id, date)
+    if (result.ok) archived.push(id)
+    else failed.push({ id, problems: result.problems })
+  }
+  return { archived, failed, total: ids.length }
+}
+
 /**
  * Archive one change: merge its delta into the specs, then move the folder under `archive/`.
  * Returns a summary the person reads; a problem leaves the tree untouched.

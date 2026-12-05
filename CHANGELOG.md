@@ -18,7 +18,11 @@
     carries the text it replaces, ADDED does not duplicate a base requirement, no name is defined
     twice. Both sub-words run it first and refuse to touch anything when it fails — a model
     checking its own output is the least reliable way to enforce exactly these rules.
-- 166 checks.
+- **`archive` with no id is bulk**, matching OpenSpec's `bulk-archive-change`: every change that
+    passes the shape check is archived, and each failure is reported with its first problem. One
+    half-written folder must not block the rest — that state is normal, and refusing the batch
+    would leave the good changes stuck forever.
+- 167 checks.
 
 ## 0.33.0 — 2026-12-05
 

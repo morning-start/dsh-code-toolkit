@@ -25,7 +25,7 @@ import { resolveDesignInput, tierBrief } from '../src/product.js'
 import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
 import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
-import { archiveChange, checkChange } from '../src/spec-check.js'
+import { archiveAll, archiveChange, checkChange } from '../src/spec-check.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
 
@@ -1912,8 +1912,39 @@ await testAsync('spec: verify and archive are sub-words, and archive needs an id
   assertEqual(verify.kind, 'success', 'the receipt is returned while the protocol is steered')
 
   const missing = await definition.handler({ agent, rawInput: 'archive' })
-  assertEqual(missing.kind, 'error', 'archive without an id is refused')
+  assertEqual(missing.kind, 'error', 'bulk archive with nothing in flight is an error, not a no-op success')
   rmSync(join(ROOT, 'tmp', 'spec-def'), { recursive: true, force: true })
+})
+
+test('spec: bulk archive takes the valid changes and reports the rest', () => {
+  const root = join(ROOT, 'tmp', 'spec-bulk')
+  rmSync(root, { recursive: true, force: true })
+  mkdirSync(join(root, 'specs'), { recursive: true })
+  writeFileSync(join(root, 'specs', 'review.md'), '### Requirement: Review flag\nThe system SHALL expose whether reviewed.\n\n#### Scenario: Unreviewed\n- **WHEN** never marked\n- **THEN** reads false\n')
+
+  const make = (id, withDesign) => {
+    const change = join(root, 'changes', id)
+    mkdirSync(join(change, 'specs'), { recursive: true })
+    writeFileSync(join(change, 'proposal.md'), '# Why\nbecause\n')
+    if (withDesign) writeFileSync(join(change, 'design.md'), '# Design\napproach\n')
+    writeFileSync(join(change, 'tasks.md'), '- [ ] one\n')
+    writeFileSync(
+      join(change, 'specs', 'review.md'),
+      `## ADDED Requirements\n\n### Requirement: ${id} mark\nThe system SHALL record the ${id}.\n\n#### Scenario: Mark\n- **WHEN** marked\n- **THEN** recorded\n`,
+    )
+  }
+  make('a-good', true)
+  make('b-bad', false) // no design.md: shape check must refuse it
+
+  const result = archiveAll(root, '2026-12-05')
+  assertEqual(result.total, 2, 'two changes were in flight')
+  assertEqual(result.archived.join(','), 'a-good', 'the valid one archived')
+  assertEqual(result.failed.length, 1, 'the broken one reported')
+  assert(result.failed[0].problems.some((p) => p.includes('design.md')), 'the report names the missing file')
+  assert(existsSync(join(root, 'changes', 'archive', '2026-12-05-a-good')), 'the good one moved')
+  assert(existsSync(join(root, 'changes', 'b-bad')), 'the broken one stayed put')
+  assert(readFileSync(join(root, 'specs', 'review.md'), 'utf8').includes('a-good mark'), 'its delta landed')
+  rmSync(root, { recursive: true, force: true })
 })
 
 test('spec and product refuse each other\'s job', () => {

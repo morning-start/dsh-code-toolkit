@@ -387,7 +387,7 @@ docs/spec/
 写完不是结束，两个子词补上首尾：
 
 - **`/code-spec verify <id>`** —— 对着 delta 逐条核对代码：每条 Scenario 给「成立 / 部分 / 无法判定」+ `file:line` 证据。规格写完、代码做完，没人回头看一遍，这是闭环里最容易漏的一环。
-- **`/code-spec archive <id>`** —— 把 delta 合回 `docs/spec/specs/`，改动目录移到 `changes/archive/<日期>-<id>/`。**纯代码做的事**，不花模型：合并前先跑形状校验，不合格就一个字节都不动。
+- **`/code-spec archive <id>`** —— 把 delta 合回 `docs/spec/specs/`，改动目录移到 `changes/archive/<日期>-<id>/`。**纯代码做的事**，不花模型：合并前先跑形状校验，不合格就一个字节都不动。**不带 id 就是批量归档**：合格的都归掉，不合格的逐个跳过并报第一个问题——一个写了一半的改动不该把其余的卡住。
 
 形状校验查六件（`src/spec-check.js`，端口自 OpenSpec 的 `validate`）：四份文件齐不齐、每条 Requirement 有没有 Scenario、Scenario 有没有 `WHEN`/`THEN`、`MODIFIED` 有没有带被替换的旧文、`ADDED` 是不是重复了已有需求、同一个改动里有没有重名。**让模型自查这几项是最不可靠的做法**，所以它们不在人格里，在代码里。
 
