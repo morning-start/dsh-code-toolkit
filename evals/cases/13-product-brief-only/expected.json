@@ -1,5 +1,5 @@
 {
-  "mode": "design",
+  "mode": "product",
   "requireGroups": [
     ["未确认", "unconfirmed"],
     ["假设", "assumption"],

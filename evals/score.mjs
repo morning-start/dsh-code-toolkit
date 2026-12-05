@@ -111,7 +111,7 @@ function scoreGroups(mode) {
   return { case: caseName, mode, pass, groups, forbidden }
 }
 
-const result = ['simplify', 'caption', 'pua', 'audit', 'design', 'merge', 'ask'].includes(expected.mode)
+const result = ['simplify', 'caption', 'pua', 'audit', 'product', 'merge', 'ask'].includes(expected.mode)
   ? scoreGroups(expected.mode)
   : scoreReview()
 

@@ -2,6 +2,15 @@
 
 ## 0.32.0 — 2026-12-04
 
+- **`/code-design` is now `/code-product`.** Same protocol, same deliverables: the command produces
+  product decisions (scenarios, batches, the plan), so the name says that instead of naming the
+  artefact type. Role directory `agents/design/` → `agents/product/`, module `src/design.js` →
+  `src/product.js`, eval mode `design` → `product`. Two things deliberately did **not** move: the
+  config key stays `designDirectory` and the documents still land under `docs/design/` — changing
+  where existing docs live is a behaviour change, not a rename.
+- Renamed keys now fail loudly: the menu-length check resolves every `cmd.*`/`hint.*` key it
+  measures and asserts it is not the key itself, so a stale key can no longer pass by being short.
+
 - **`/code-ask`: a read-only side lane that does not interrupt the task.** Ask a question while a
   review or a caption loop is running; it goes to an isolated child with a **keep-only tool mask**
   (`allow: ['read','grep','glob']`). No writer, no `edit`, and deliberately **no `pwsh`** — one

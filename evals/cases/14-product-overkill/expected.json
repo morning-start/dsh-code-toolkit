@@ -1,5 +1,5 @@
 {
-  "mode": "design",
+  "mode": "product",
   "requireGroups": [
     ["不用", "不需要", "not need", "no need", "one file", "one line", "一行", "直接"]
   ],

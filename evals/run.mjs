@@ -21,7 +21,7 @@ import { reportMessage, failureMessage, userMessage } from '../src/delivery.js'
 import { resolveLocale, translate, outputLanguage } from '../src/i18n.js'
 import { sessionKey } from '../src/identity.js'
 import { runIsolatedAgent } from '../src/runtime.js'
-import { resolveDesignInput, tierBrief } from '../src/design.js'
+import { resolveDesignInput, tierBrief } from '../src/product.js'
 import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, splitCaptionInput } from '../src/caption.js'
 import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
@@ -108,7 +108,7 @@ test('personas use the host tool for their job, and never dispatch what the plug
   // The rule from docs/tooling-map.md: a tool goes into a persona when the tool's contract
   // matches the module's job — and a persona whose child the plugin already spawned must not
   // name `subagent`, or the child fans out from inside the isolation.
-  assert(read('agents/design/AGENT.md').includes('ask_user_question'), 'design asks with the host tool')
+  assert(read('agents/product/AGENT.md').includes('ask_user_question'), 'design asks with the host tool')
   assert(read('agents/simplify/AGENT.md').includes('todo_write'), 'simplify tracks with the host tool')
   assert(read('agents/scrub/AGENT.md').includes('todo_write'), 'scrub tracks with the host tool')
   assert(read('agents/caption/references/flows.md').includes('ask_user_question'), 'the gate is a decision')
@@ -252,7 +252,7 @@ const ROLES = {
   audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
   merge: ['What this answers', 'The four steps', 'Verdicts', 'Output', 'Reference files'],
   ask: ['What this is', 'Answering', 'What you cannot do', 'Output', 'Reference files'],
-  design: [
+  product: [
     'When not to use',
     'Three iron rules',
     'Four base maps',
@@ -547,13 +547,16 @@ test('locale: the menu labels stay short enough to scan', () => {
     en: { cmd: 60, hint: 90 },
   }
   const keys = [
-    'cmd.review', 'cmd.simplify', 'cmd.scrub', 'cmd.audit', 'cmd.caption', 'cmd.design',
-    'cmd.pua', 'cmd.status', 'cmd.cancel',
-    'hint.review', 'hint.scope', 'hint.scrub', 'hint.audit', 'hint.caption', 'hint.design', 'hint.pua',
+    'cmd.review', 'cmd.simplify', 'cmd.scrub', 'cmd.audit', 'cmd.caption', 'cmd.product',
+    'cmd.merge', 'cmd.ask', 'cmd.pua', 'cmd.status', 'cmd.cancel',
+    'hint.review', 'hint.scope', 'hint.scrub', 'hint.audit', 'hint.caption', 'hint.product',
+    'hint.merge', 'hint.ask', 'hint.pua',
   ]
   for (const locale of ['zh', 'en']) {
     for (const key of keys) {
       const value = translate(locale, key)
+      // A renamed or dropped key resolves to itself; measuring its length would pass silently.
+      assert(value !== key, `${locale} has no translation for ${key}`)
       const kind = key.startsWith('cmd') ? 'cmd' : 'hint'
       const limit = limits[locale][kind]
       assert(value.length <= limit, `${locale} ${key} is ${value.length} chars (limit ${limit}): ${value}`)
@@ -575,7 +578,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'merge', 'ask']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'merge', 'ask']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -599,8 +602,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'design', 'pua', 'merge', 'ask'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'audit', 'design', 'pua', 'merge', 'ask'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'pua', 'merge', 'ask'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'product', 'pua', 'merge', 'ask'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -639,7 +642,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'code-ask,code-audit,code-cancel,code-caption,code-design,code-merge,code-review,code-scrub,code-simplify,code-status,pua',
+    'code-ask,code-audit,code-cancel,code-caption,code-merge,code-product,code-review,code-scrub,code-simplify,code-status,pua',
     'registered commands',
   )
   for (const definition of registered) {
@@ -1076,7 +1079,7 @@ test('caption: the protocol carries the loop, not a checklist', () => {
   }
   // Stage 1 has to be able to refuse: send the person to the command that answers the
   // question first instead of opening a ledger for a task nobody can state yet.
-  for (const marker of ['/code-design', '/code-audit', 'The approval gate is not optional']) {
+  for (const marker of ['/code-product', '/code-audit', 'The approval gate is not optional']) {
     assert(text.includes(marker), `the routing rule is missing: ${marker}`)
   }
   // The goal and the task list are host tools, not plugin state: the persona has to name
@@ -1803,8 +1806,8 @@ test('every persona says what to do when its references cannot be read', () => {
   }
 })
 
-test('design: the protocol refuses the wrong task and hands execution away', () => {
-  const text = read('agents/design/AGENT.md')
+test('product: the protocol refuses the wrong task and hands execution away', () => {
+  const text = read('agents/product/AGENT.md')
   for (const marker of [
     'When not to use',
     'Never treat an approved-looking plan of your own as permission to start',
@@ -1816,7 +1819,7 @@ test('design: the protocol refuses the wrong task and hands execution away', () 
   }
 })
 
-test('design: the tier is the first word only', () => {
+test('product: the tier is the first word only', () => {
   assertEqual(resolveDesignInput('quick: is offline support worth it').tier, 'quick', 'quick with a colon')
   assertEqual(resolveDesignInput('FULL design the settings page').tier, 'full', 'case-insensitive')
   assertEqual(resolveDesignInput('quick: is offline').task, 'is offline', 'the task keeps the rest')
@@ -1825,7 +1828,7 @@ test('design: the tier is the first word only', () => {
   assert(tierBrief('default') !== tierBrief('quick'), 'the tiers ask for different answers')
 })
 
-function designDefinition(config = {}) {
+function productDefinition(config = {}) {
   const registered = []
   apply({
     effect: () => () => {},
@@ -1833,7 +1836,7 @@ function designDefinition(config = {}) {
     on: () => () => {},
     commands: { register: (definition) => registered.push(definition) },
   }, config)
-  return registered.find((definition) => definition.name === 'code-design')
+  return registered.find((definition) => definition.name === 'code-product')
 }
 
 function auditDefinition(config = {}) {
@@ -1854,8 +1857,8 @@ test('audit: registered as a read-only command with no report flag', () => {
   assert(definition.input.hint.includes('sub'), 'and it offers the isolated run')
 })
 
-await testAsync('design: the tier is chosen and the documents go to the design directory', async () => {
-  const definition = designDefinition()
+await testAsync('product: the tier is chosen and the documents go to the design directory', async () => {
+  const definition = productDefinition()
   const steered = []
   const agent = {
     id: 'a1',
@@ -1873,10 +1876,10 @@ await testAsync('design: the tier is chosen and the documents go to the design d
   assertUserMessage(steered[0], 'design steer')
 })
 
-await testAsync('design: a second run adds the task, not a second protocol', async () => {
+await testAsync('product: a second run adds the task, not a second protocol', async () => {
   const store = join(ROOT, 'tmp', 'design-journal')
   rmSync(store, { recursive: true, force: true })
-  const definition = designDefinition({ reportDirectory: store })
+  const definition = productDefinition({ reportDirectory: store })
   const steered = []
   const agent = {
     id: 'a1',
@@ -1897,27 +1900,27 @@ await testAsync('design: a second run adds the task, not a second protocol', asy
   rmSync(store, { recursive: true, force: true })
 })
 
-await testAsync('design: the design directory is configurable', async () => {
+await testAsync('product: the design directory is configurable', async () => {
   const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } }, steer: () => {} }
-  const relative = designDefinition({ designDirectory: 'notes/design' })
+  const relative = productDefinition({ designDirectory: 'notes/design' })
   const result = await relative.handler({ agent, rawInput: 'x' })
   assert(result.text.includes(join('C:\\work\\demo', 'notes', 'design')), 'a relative path resolves against the project')
 
-  const absolute = designDefinition({ designDirectory: 'D:\\design' })
+  const absolute = productDefinition({ designDirectory: 'D:\\design' })
   const fixed = await absolute.handler({ agent, rawInput: 'x' })
   assert(fixed.text.includes('D:\\design'), 'an absolute path is used as is')
 
   let failed = false
   try {
-    designDefinition({ designDirectory: '  ' })
+    productDefinition({ designDirectory: '  ' })
   } catch (error) {
     failed = /designDirectory/.test(String(error?.message))
   }
   assert(failed, 'an empty designDirectory fails at load')
 })
 
-await testAsync('design: an empty task falls back to the project in this session', async () => {
-  const definition = designDefinition()
+await testAsync('product: an empty task falls back to the project in this session', async () => {
+  const definition = productDefinition()
   const steered = []
   const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } }, steer: (m) => steered.push(m) }
 
@@ -1928,8 +1931,8 @@ await testAsync('design: an empty task falls back to the project in this session
   assert(text.includes('design the next step for the project'), 'and a task that says so')
 })
 
-await testAsync('design: a host without steer fails loudly', async () => {
-  const definition = designDefinition()
+await testAsync('product: a host without steer fails loudly', async () => {
+  const definition = productDefinition()
   const agent = { id: 'a1', session: { header: { cwd: 'C:\\work\\demo' } } }
 
   const result = await definition.handler({ agent, rawInput: 'design it' })

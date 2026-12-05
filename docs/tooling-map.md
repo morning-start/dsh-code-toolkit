@@ -96,6 +96,6 @@ the tool exists.** And the corollary, which is easy to get backwards:
 
 1. `ctx.workingDirectory.get(session)` instead of the session header — one line, correct for
    sessions that switched directories. `src/selection.js`, `src/command.js`.
-2. A `userQuestions`-backed approval at the end of `/code-design` and `/code-caption`, so a plan
+2. A `userQuestions`-backed approval at the end of `/code-product` and `/code-caption`, so a plan
    is approved by clicking rather than by typing "行".
 3. `todo_write` in `audit` for its area sweep, if the sweep ever grows past a handful of files.

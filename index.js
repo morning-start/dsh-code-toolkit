@@ -8,7 +8,7 @@ import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
-import { buildDesignText, resolveDesignInput } from './src/design.js'
+import { buildDesignText, resolveDesignInput } from './src/product.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
 import { appendGateRun, gateCommandOf, parseGateRuns, runGate, summarizeGate } from './src/gate.js'
 import { failureMessage, reportMessage } from './src/delivery.js'
@@ -75,7 +75,7 @@ export function apply(ctx, config = {}) {
     audit: loadPersona('audit'),
     merge: loadPersona('merge'),
     ask: loadPersona('ask'),
-    design: loadPersona('design'),
+    product: loadPersona('product'),
     pua: loadPersona('pua'),
   }
 
@@ -472,12 +472,12 @@ export function apply(ctx, config = {}) {
       },
     }, host),
     new SessionCommand({
-      name: 'code-design',
-      command: 'design',
+      name: 'code-product',
+      command: 'product',
       kind: 'inject',
-      descriptionKey: 'cmd.design',
-      hintKey: 'hint.design',
-      persona: personas.design,
+      descriptionKey: 'cmd.product',
+      hintKey: 'hint.product',
+      persona: personas.product,
       buildText: ({ rawInput, agent, locale, host, installed }) => {
         const cwd = agent.session?.header?.cwd
         const { tier, task } = resolveDesignInput(rawInput)
@@ -486,13 +486,13 @@ export function apply(ctx, config = {}) {
           task,
           cwd,
           directory: host.designDirectory(cwd),
-          personaDirectory: personas.design.directory,
-          persona: personas.design.text,
+          personaDirectory: personas.product.directory,
+          persona: personas.product.text,
           installed,
           language: outputLanguage(locale),
         })
       },
-      receipt: (rawInput, t, installed, agent) => t(installed ? 'design.reinstalled' : 'design.installed')
+      receipt: (rawInput, t, installed, agent) => t(installed ? 'product.reinstalled' : 'product.installed')
         .replace('{dir}', designDirectory(agent?.session?.header?.cwd)),
     }, host),
     new SessionCommand({

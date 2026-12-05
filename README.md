@@ -1,6 +1,6 @@
 # @morning-start/dsh-code-toolkit
 
-DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/code-caption`、`/code-design` 与 `/pua` 不 spawn，它们把文本注入当前会话。
+DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**三件检查，一条把难任务装进显式循环的协议命令，一条 PUA 协议，外加把「这个项目还缺什么」变成场景与批次的设计命令，和它用来取证的能力审计。三件检查默认把任务交给**当前会话**——你能看见它读什么、改什么；加 `sub` 才换成独立上下文的原生 spawn agent。`/code-caption`、`/code-product` 与 `/pua` 不 spawn，它们把文本注入当前会话。
 
 ```text
 /code-review     审查改动，默认出报告并修复发现的问题（加 report 只出报告）
@@ -8,7 +8,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 /code-scrub      清理隐私信息：密钥、密码、账号、本机路径（默认直接改，加 report 只出报告）
 /code-audit      审计现有能力：从真实入口追到存储，标出通/半/假/断/无（只读）
 /code-caption    把难任务装进 caption 循环：一步一验，过程落成台账
-/code-design     场景驱动的需求分析：四张底图、场景卡、批次方案，出文档等人批
+/code-product     场景驱动的需求分析：四张底图、场景卡、批次方案，出文档等人批
 /pua             给当前会话装上 PUA 协议：失败换方法、完成要证据
 /code-status     查看状态或最近一次结果
 /code-cancel     取消运行中的任务
@@ -24,7 +24,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 /code-simplify report
 /code-simplify sub report --branch main
 /code-audit sub
-/code-design quick 这个项目还缺什么
+/code-product quick 这个项目还缺什么
 ```
 
 `sub` 交给子 agent，`report` 只出报告，`--branch <ref>` 换一个对比分支（默认基线分支，`--base` 同义）；位置随意，可叠加。默认直接改。
@@ -46,7 +46,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 | `/code-merge` | 一次判断：这次合并到底要不要人来定，定哪几处 | 一次性，只读 | 分叉点基线 → 两侧意图 → 共享文件的 base 行号求交 → 方案；没有 apply 路径 | **否** |
 | `/code-ask` | 旁路：主任务跑着时问一句，不打断它 | 一次性，只读 | 独立子代理 + 工具白名单（`read`/`grep`/`glob`，无 shell），只回结论 | **否** |
 | `/code-caption` | 复杂任务：跨轮、要验证、要台账 | **持续**，多轮多步 | 完整契约：方案 → **人批** → goal → 拆小任务 → 逐项推进 → 渐进更新 → 到完成 | 是，按方案 |
-| `/code-design` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
+| `/code-product` | 一次设计：把「缺什么」压成带证据的场景与批次 | **持续**，多轮，随人回答推进 | 四张底图 → 场景 → 排序 → 批次表 → **人批**；止于方案 | 只写 `docs/design/`，不写代码 |
 | `/pua` | 一次注入：给当前会话装纪律 | 一次性，注入即结束 | 无审核环节——它不做事，只改做事的方式 | 否 |
 | `/code-status` | 查询：干到哪了 | 只读 | 无 | 否 |
 | `/code-cancel` | 中断：停掉正在跑的 | 只读 | 无 | 否 |
@@ -64,7 +64,7 @@ DeepSeek Harness 的代码工具箱：**审查**、**精炼**、**隐私清理**
 | `/code-scrub` | 脱敏清单 + 干跑 JSON，值已打码 | 同上 |
 | `/code-caption` | 方案 → goal → 任务清单 | 你批了之后，逐项推进 |
 
-只读的两条止于方案：`/code-audit` 的产物就是报告，`/code-design` 的产物就是方案（执行交出去）。`status` / `cancel` 没有方案。
+只读的两条止于方案：`/code-audit` 的产物就是报告，`/code-product` 的产物就是方案（执行交出去）。`status` / `cancel` 没有方案。
 
 这条规则在 `AGENTS.md` 的硬约束里，也有测试守着——「方案先落盘、再动手」不是建议。
 
@@ -143,7 +143,7 @@ agents/audit/
   references/output.md     信封逐字段规格、一整行示例、排序与 Markdown 模式
   examples/fake-capability.md      一个「有 handler、有测试、没入口」的判例
   examples/wired-clean.md          看着没接线、其实由 manifest 加载的反例
-agents/design/
+agents/product/
   AGENT.md                 铁律、四张底图、场景网格、场景卡、排序、批次、止于方案
   references/base-maps.md          目标树 / 资源模型 / 角色表 / 权限矩阵模板
   references/scenario-cards.md     场景卡十项与两个填好的例子
@@ -181,7 +181,7 @@ agents/pua/
 
 它注入的不是一张清单，而是六个阶段，**每个阶段都带一个「不该硬推」时的出口**：
 
-1. **方案** — 改什么、改哪、为什么这样改、不做什么。方案说不清就停：问两三个能定的问题，或者指出该先用哪条命令——需求本身还没定 → `/code-design`；问「现在到底有什么」→ `/code-audit`——并说明你会怎么走。**说不清的任务不写台账。**
+1. **方案** — 改什么、改哪、为什么这样改、不做什么。方案说不清就停：问两三个能定的问题，或者指出该先用哪条命令——需求本身还没定 → `/code-product`；问「现在到底有什么」→ `/code-audit`——并说明你会怎么走。**说不清的任务不写台账。**
 2. **设 goal** — 一句目标 + 判据；你要求「跑到完成」时用 `create_goal` 开目标。
 3. **拆小任务** — 按结果切、每项自带检查；写进台账 `## Plan`，`todo_write` 同步给人看。
 4. **逐步推进** — 一次一项：读台账 → 看真实状态 → 动手（锚点唯一、改完读回）→ 跑门禁 → 给新守卫做反证 → 记一条并提交。
@@ -363,14 +363,14 @@ caption 里凡是能交给宿主的，都交给宿主；只有宿主没有的才
 
 ## 场景驱动的设计
 
-`/code-design` 把「这个项目还缺什么」压成能验收的东西：**谁，在什么状态下，想完成什么，失败时看到什么**。它注入的是一套协议，不是一张表格：
+`/code-product` 把「这个项目还缺什么」压成能验收的东西：**谁，在什么状态下，想完成什么，失败时看到什么**。它注入的是一套协议，不是一张表格：
 
 - **三条铁律**：用户从痕迹反推；结论带证据（实测 > 日志 > 原话 > 推断）；写不出失败形态的场景还没想清楚。
 - **四张底图**：目标树、资源模型、角色表与权限矩阵、能力五态。缺一张不往下走——能力那栏来自 `/code-audit`。
 - **场景不是头脑风暴**：角色 × 阶段 × 意图铺网格，八组基线 + 三类失败场景；P0 场景写成十项卡，含**反向断言**（这个动作不该改变什么）。
 - **两套排序不混用**：新能力按频次，既有缺陷按伤害；被权限矩阵否决的需求不进排期。
 - **批 0 是门禁**：先造一个能发现「写了没接线」的检查，再接功能。
-- **三档投入**：`/code-design quick` 一页结论，默认半天，`full` 出完整方案——档位是命令的第一个词。
+- **三档投入**：`/code-product quick` 一页结论，默认半天，`full` 出完整方案——档位是命令的第一个词。
 
 **它止于方案。** 批准之后交给 `/code-caption`：一批一提交、能跑门禁、有台账。design 不执行、不建台账，因为它没有「执行到哪一步」这件事要说——那是 caption 的契约。文档写在 `docs/design/`（可用 `designDirectory` 改），编号固定，`03-修复方案.md` 的批次表就是 caption 的输入。
 
@@ -429,7 +429,7 @@ node evals/score.mjs --case 01-null-header --report tmp/eval/01/with/report.txt
   - 状态：提示词形态已参照，行范围 / 哈希 / 上限尚未实现。
 - 宿主接口（`ctx.commands`、`ctx.subagents.startActivation`、`agent.steer`、`agent.followup`）一律以安装版 DSH 的文档与源码为准，不凭记忆写。
 - **skill `scenario-driven-product-design`**（本机 skill，作者自有，无上游许可）
-  - 借鉴：能力五态、三遍审计与证据等级、四张底图、场景卡十项与边界八问、两套排序、批 0 门禁四件套，以及文档编号习惯。`/code-audit` 与 `/code-design` 的 `references/` 每份文件头都标了 `Source:`。
+  - 借鉴：能力五态、三遍审计与证据等级、四张底图、场景卡十项与边界八问、两套排序、批 0 门禁四件套，以及文档编号习惯。`/code-audit` 与 `/code-product` 的 `references/` 每份文件头都标了 `Source:`。
   - 改动：原文 31841 字符不能直接进 persona（上限 12000），所以按插件的分层重组：核心进 `AGENT.md`，深表进 `references/`，并补了三份插件自己的材料（追链、五态边界、交付编号）。协议本身只剩一份在维护，原 skill 不再作为触发入口。
 - **[tanweai/pua](https://github.com/tanweai/pua)**（MIT）与 **[MichengAI/dsh-pua](https://github.com/MichengAI/dsh-pua)**（Apache-2.0）
   - 借鉴：三条红线、L0–L4 压力升级、五步排查与 7 点清单、冰山法则，以及 14 种大厂风味的话术（本仓库收录 8 种，见 [references/flavors.md](agents/pua/references/flavors.md)）。
@@ -463,11 +463,11 @@ plugin_manager { action: "install_bundle", target: "<本目录绝对路径>" }
 
 ## 限制
 
-- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/code-caption`、`/code-design` 与 `/pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
+- 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/code-caption`、`/code-product` 与 `/pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
 - `/code-review` 默认**会改文件**：先报告再修，修完必须跑门禁，变红就回退那一处。第一次用建议先跑 `/code-review report` 看它报什么。
 - `/code-simplify`、`/code-scrub` 默认直接改；加 `report` 只出计划。执行时会沿用上一份已批准的 `report`（`planMaxAgeMinutes` 内有效）。
 - `/code-audit` 只读，没有 apply，也没有 `report` 开关。它读的是整棵树，**推荐加 `sub`**——那份读取成本不该压在你自己会话的上下文里。没跑过真实入口的能力只能标「未确认」，所以界面类能力要人自己点一遍再落结论。
-- `/code-design` 只写 `docs/design/`，**不写代码、不建台账**；方案批准后交给 `/code-caption`，两步之间没有自动接线（批次表要人递过去）。
+- `/code-product` 只写 `docs/design/`，**不写代码、不建台账**；方案批准后交给 `/code-caption`，两步之间没有自动接线（批次表要人递过去）。
 - 子 agent 禁止调用委派类工具，不会二次扇出。
 - `/code-caption` 注入的是一条插件来源的消息（界面折叠成「收到执行请求」）；同一会话重复执行只补任务、不重复注入协议。台账写在目标仓库的 `docs/caption/`，跨机器不共享。
 - 报告落盘在 `$DSH_HOME/code-toolkit/`，重开会话后 `/code-status` 仍可读；跨机器不共享。

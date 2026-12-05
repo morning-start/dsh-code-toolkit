@@ -15,7 +15,7 @@ Six stages, in this order. Each has a refusal: what to do instead of pushing thr
    task list yet. Write it so someone else could execute it without you: it goes into the
    ledger head, and a proposal only you can read is not one. If the intent is not clear
    enough to propose, stop: ask the two or three questions that would settle it with
-   `ask_user_question`, or name the command that answers it first — `/code-design` when the
+   `ask_user_question`, or name the command that answers it first — `/code-product` when the
    need is still a need, `/code-audit` when the question is what exists today — and say
    which approach you would take and why you cannot start. **Never write a ledger for a task you cannot state.**
 
